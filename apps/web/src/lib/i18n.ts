@@ -1,0 +1,133 @@
+import { useCallback, useState } from 'react'
+
+const en = {
+  appName: 'QR Print',
+  tagline: 'Send your document straight to the print counter.',
+  homeScan: 'Scan the QR code at a print shop to send your document.',
+  recent: 'Your recent prints',
+  loadingShop: 'Finding the shop…',
+  shopNotFound: 'Shop not found. Please scan the QR code at the counter again.',
+  online: 'Counter online',
+  offline: 'Counter offline: your job will wait until the shop opens the app.',
+  notAccepting: 'This shop is not accepting uploads right now.',
+  yourName: 'Your name',
+  namePlaceholder: 'So the shop can call you',
+  chooseFiles: 'Choose PDF or photos',
+  chooseHint: 'PDF, JPG or PNG, up to 25 MB. Several photos become one PDF.',
+  addMore: 'Add more',
+  clear: 'Clear',
+  preparing: 'Preparing your document…',
+  pages: 'pages',
+  page: 'page',
+  copies: 'Copies',
+  color: 'Colour',
+  bw: 'Black & white',
+  sides: 'Sides',
+  single: 'One-sided',
+  double: 'Two-sided',
+  paper: 'Paper',
+  orientation: 'Orientation',
+  portrait: 'Portrait',
+  landscape: 'Landscape',
+  estimate: 'Estimated price',
+  send: 'Send to counter',
+  stepCreate: 'Checking with the shop…',
+  stepUpload: 'Uploading…',
+  stepVerify: 'Checking the file…',
+  privacy: 'Your file is private, only this shop can open it, and it is deleted automatically after printing or within 24 hours.',
+  statusTitle: 'Print status',
+  status_uploading: 'Uploading',
+  status_pending: 'Waiting at the counter',
+  status_printing: 'Printing now',
+  status_printed: 'Printed: collect it at the counter',
+  status_rejected: 'Not printed',
+  status_expired: 'Expired',
+  sendAnother: 'Send another document',
+  jobNotFound: 'This print job could not be found. The link may be incomplete or the job has expired.',
+  language: 'हिंदी',
+}
+
+type Dict = typeof en
+
+const hi: Dict = {
+  appName: 'QR Print',
+  tagline: 'अपना डॉक्यूमेंट सीधे प्रिंट काउंटर पर भेजें।',
+  homeScan: 'डॉक्यूमेंट भेजने के लिए प्रिंट शॉप पर लगा QR कोड स्कैन करें।',
+  recent: 'आपके हाल के प्रिंट',
+  loadingShop: 'दुकान ढूँढ रहे हैं…',
+  shopNotFound: 'दुकान नहीं मिली। कृपया काउंटर पर QR कोड फिर से स्कैन करें।',
+  online: 'काउंटर ऑनलाइन है',
+  offline: 'काउंटर ऑफ़लाइन है: दुकान के ऐप खोलने तक आपका जॉब इंतज़ार करेगा।',
+  notAccepting: 'यह दुकान अभी अपलोड नहीं ले रही है।',
+  yourName: 'आपका नाम',
+  namePlaceholder: 'ताकि दुकानदार आपको बुला सके',
+  chooseFiles: 'PDF या फ़ोटो चुनें',
+  chooseHint: 'PDF, JPG या PNG, 25 MB तक। कई फ़ोटो एक PDF बन जाती हैं।',
+  addMore: 'और जोड़ें',
+  clear: 'हटाएँ',
+  preparing: 'डॉक्यूमेंट तैयार हो रहा है…',
+  pages: 'पेज',
+  page: 'पेज',
+  copies: 'कॉपी',
+  color: 'रंगीन',
+  bw: 'ब्लैक एंड व्हाइट',
+  sides: 'साइड',
+  single: 'एक तरफ़',
+  double: 'दोनों तरफ़',
+  paper: 'कागज़',
+  orientation: 'दिशा',
+  portrait: 'खड़ा',
+  landscape: 'आड़ा',
+  estimate: 'अनुमानित कीमत',
+  send: 'काउंटर पर भेजें',
+  stepCreate: 'दुकान से जाँच रहे हैं…',
+  stepUpload: 'अपलोड हो रहा है…',
+  stepVerify: 'फ़ाइल जाँच रहे हैं…',
+  privacy: 'आपकी फ़ाइल निजी है, सिर्फ़ यही दुकान उसे खोल सकती है, और प्रिंट के बाद या 24 घंटे में अपने आप मिट जाती है।',
+  statusTitle: 'प्रिंट स्थिति',
+  status_uploading: 'अपलोड हो रहा है',
+  status_pending: 'काउंटर पर इंतज़ार में',
+  status_printing: 'अभी प्रिंट हो रहा है',
+  status_printed: 'प्रिंट हो गया: काउंटर से ले लें',
+  status_rejected: 'प्रिंट नहीं हुआ',
+  status_expired: 'समय समाप्त',
+  sendAnother: 'दूसरा डॉक्यूमेंट भेजें',
+  jobNotFound: 'यह प्रिंट जॉब नहीं मिला। लिंक अधूरा हो सकता है या जॉब की समय-सीमा खत्म हो गई है।',
+  language: 'English',
+}
+
+const dicts = { en, hi }
+export type Lang = keyof typeof dicts
+export type TKey = keyof Dict
+
+const LANG_KEY = 'qrprint.lang'
+
+function initialLang(): Lang {
+  try {
+    const saved = localStorage.getItem(LANG_KEY)
+    if (saved === 'en' || saved === 'hi') return saved
+  } catch {
+    /* ignore */
+  }
+  return navigator.language?.toLowerCase().startsWith('hi') ? 'hi' : 'en'
+}
+
+export function useI18n() {
+  const [lang, setLang] = useState<Lang>(initialLang)
+  const t = useCallback((key: TKey) => dicts[lang][key], [lang])
+  const toggle = useCallback(() => {
+    setLang(prev => {
+      const next: Lang = prev === 'en' ? 'hi' : 'en'
+      try {
+        localStorage.setItem(LANG_KEY, next)
+      } catch {
+        /* ignore */
+      }
+      document.documentElement.lang = next
+      return next
+    })
+  }, [])
+  return { lang, t, toggle }
+}
+
+export type T = (key: TKey) => string

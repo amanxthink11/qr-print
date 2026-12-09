@@ -1,0 +1,48 @@
+import { createClient } from '@supabase/supabase-js'
+import type { JobStatus, PaperSize, Orientation } from '@rules'
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+export const PORTAL_URL = ((import.meta.env.VITE_PORTAL_URL as string | undefined) ?? '').replace(/\/+$/, '')
+
+export const configError = !url || !key
+  ? 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are not set. Copy .env.example to .env at the repo root and rebuild.'
+  : null
+
+export const supabase = createClient(url ?? 'http://invalid.localhost', key ?? 'missing', {
+  auth: { persistSession: true, autoRefreshToken: true },
+})
+
+export interface Shop {
+  id: string
+  owner_id: string
+  name: string
+  accepting_jobs: boolean
+  price_bw_paise: number | null
+  price_color_paise: number | null
+  last_seen_at: string | null
+  created_at: string
+}
+
+export interface Job {
+  id: string
+  shop_id: string
+  customer_name: string
+  file_name: string
+  storage_path: string
+  size_bytes: number | null
+  page_count: number | null
+  copies: number
+  color: boolean
+  duplex: boolean
+  paper: PaperSize
+  orientation: Orientation
+  status: JobStatus
+  reject_reason: string | null
+  file_deleted_at: string | null
+  created_at: string
+  updated_at: string
+  expires_at: string
+}
+
+export const shopUrl = (shopId: string) => `${PORTAL_URL}/s/${shopId}`

@@ -1,0 +1,37 @@
+# Minimal Supabase CLI config. `supabase start` fills in defaults for
+# everything not listed here.
+project_id = "qr-print"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+port = 54323
+
+[auth]
+site_url = "http://localhost:5173"
+# Shop owners sign in with email + password from the desktop app.
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[storage]
+file_size_limit = "25MiB"
+
+# The customer portal calls these with the public anon/publishable key, which
+# is not a user JWT. Each function does its own validation instead.
+[functions.create-job]
+verify_jwt = false
+
+[functions.submit-job]
+verify_jwt = false
+
+# Protected by the x-cleanup-secret header (see cron.sql.example).
+[functions.cleanup]
+verify_jwt = false
