@@ -32,10 +32,10 @@ The alternatives are no better. Pen drives spread malware and get lost. Email me
 - **UPI is everywhere,** so a "Pay ₹12" button that opens the customer's UPI app with the amount filled in is now normal.
 - **Privacy is becoming law.** India's Digital Personal Data Protection Act, 2023 makes businesses accountable for the personal data they handle, and identity documents are the most sensitive data a print shop touches.
 
-## 2. What QR Print does about it
+## 2. What PrintMonk does about it
 One QR code on the counter replaces the WhatsApp number:
 
-| Before | With QR Print |
+| Before | With PrintMonk |
 |---|---|
 | Customer sends files to the shopkeeper's personal WhatsApp | Customer scans the QR code and uploads in the phone browser, with no app and no login |
 | Options shouted at the counter | Customer picks copies, colour, sides, paper and orientation; the page count is detected |
@@ -72,15 +72,15 @@ Several Indian products already sell QR-based printing to these shops. That vali
 - **"0% commission, UPI straight to the shop"** is a selling point several vendors advertise.
 - **Automatic deletion** of files is starting to appear as a feature.
 
-### Where QR Print is different
+### Where PrintMonk is different
 1. **Open source (MIT) and self-hostable.** It's the only one in the list that is, so shops, auditors and governments can check exactly what happens to customers' documents. No lock-in.
 2. **Privacy is enforced, not promised.** The database denies customers any direct access. Files are private, reached only through short-lived links, and deleted automatically. A customer's status link carries its own secret. The details are in [Architecture and security](03-architecture-and-security.md).
 3. **Proper silent printing.** It prints to any installed printer with copies, colour, duplex and paper size applied, with no PDF viewer and no dialogs. It runs on Windows (the macOS/Linux CUPS path exists but is untested). The installer is small and needs no admin rights.
 4. **Built for a real counter.** A live queue with sound, a claim step so two PCs never print the same job, a page count before printing, and a portal in Hindi and English.
-5. **No commission, ever.** Money goes from the customer to the shop by UPI. QR Print charges only an optional subscription.
+5. **No commission, ever.** Money goes from the customer to the shop by UPI. PrintMonk charges only an optional subscription.
 
 ### Risks
-- **Price competition.** Competitors sell at ₹99 a year. QR Print competes on trust and quality, and keeps a generous free tier.
+- **Price competition.** Competitors sell at ₹99 a year. PrintMonk competes on trust and quality, and keeps a generous free tier.
 - **WhatsApp habit.** Shopkeepers are used to WhatsApp. The answer is a printed poster, and a flow that's faster than WhatsApp from the very first job.
 - **Distribution.** Shops are offline, fragmented businesses. Likely channels are CSC operator communities, YouTube tutorials in Hindi, and word of mouth between shops.
 - **Dependence on Windows.** Most counters run Windows, but the app's printing layer is built so other systems can be supported.

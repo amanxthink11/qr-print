@@ -5,7 +5,7 @@
 ```
 ┌──────────────────────┐        ┌───────────────────────────────────────────┐        ┌────────────────────────┐
 │ Customer's phone     │        │ Supabase (Postgres, Storage, Auth,        │        │ Shop PC                │
-│ Portal (React, Vite) │        │ Realtime, Edge Functions)                 │        │ QR Print Desk (Tauri 2)│
+│ Portal (React, Vite) │        │ Realtime, Edge Functions)                 │        │ PrintMonk Desk (Tauri 2)│
 │ hosted on Vercel     │        │                                           │        │ React UI + Rust        │
 │                      │ create │ create-job ─► print_jobs (uploading)      │        │                        │
 │ 1. pick files, opts  ├───────►│           ─► signed upload URL            │        │                        │
@@ -42,7 +42,7 @@
    - returns a one-time **signed upload URL** for `jobs/<shop>/<job>.pdf`.
 3. **Upload.** The phone uploads straight to Storage with that URL. The bucket is private and accepts only PDFs up to 25 MB.
 4. **`submit-job`** downloads the file on the server, checks the `%PDF-` header, opens it with pdf-lib, and counts pages (300 at most). Any failure **rejects the job and deletes the file**. If it passes, the job becomes `pending`.
-5. **Queue.** QR Print Desk subscribes to Realtime changes on `print_jobs` for its shop, which row-level security filters, and refetches every minute as a safety net.
+5. **Queue.** PrintMonk Desk subscribes to Realtime changes on `print_jobs` for its shop, which row-level security filters, and refetches every minute as a safety net.
 6. **Print.**
    - The desk **claims** the job (`pending → printing`, only if it's still pending), so two PCs can never both print it.
    - It downloads the file through a short-lived signed URL.
@@ -94,8 +94,8 @@ The guiding rule: **customers never touch tables directly, and nothing trusts th
 
 ## Payments
 
-- **Customer → shop:** a `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…` link, following NPCI's UPI linking format, built from the shop's UPI ID and the computed price. It opens the customer's UPI app. **QR Print never receives the money,** so there's no commission and no payment-aggregator licensing.
-- **Shop → QR Print (Pro):**
+- **Customer → shop:** a `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…` link, following NPCI's UPI linking format, built from the shop's UPI ID and the computed price. It opens the customer's UPI app. **PrintMonk never receives the money,** so there's no commission and no payment-aggregator licensing.
+- **Shop → PrintMonk (Pro):**
   1. `create-subscription` checks the owner's login and creates a Razorpay subscription (monthly or yearly plan), storing its ID on the shop.
   2. It returns Razorpay's hosted checkout link, which the desktop app opens in the browser.
   3. Razorpay then calls `billing-webhook` on `subscription.activated` or `subscription.charged`, which sets `plan = pro` until the period ends, plus 3 days' grace.
@@ -108,7 +108,7 @@ The guiding rule: **customers never touch tables directly, and nothing trusts th
 ## Repository layout
 ```
 apps/web/                 customer portal + website (landing, pricing, legal)
-apps/desktop/             QR Print Desk (React UI)
+apps/desktop/             PrintMonk Desk (React UI)
 apps/desktop/src-tauri/   Rust: printing, printer discovery, Tauri config
 supabase/migrations/      schema, RLS, RPCs, storage policies (apply in order)
 supabase/functions/       create-job, submit-job, cleanup, create-subscription, billing-webhook

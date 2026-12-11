@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { brand } from '@brand'
+import Logo from './Logo'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
@@ -34,8 +36,12 @@ export default function Login() {
   return (
     <div className="center-screen">
       <form className="panel narrow stack" onSubmit={submit}>
-        <div>
-          <h1>QR Print Desk</h1>
+        <div className="stack-sm">
+          <Logo size={40} />
+          <h1>{brand.deskName}</h1>
+          <p className="muted small" style={{ margin: 0 }}>
+            {brand.tagline} · formerly {brand.formerName} Desk
+          </p>
           <p className="muted">{mode === 'signin' ? 'Sign in to your print counter.' : 'Create an account for your shop.'}</p>
         </div>
         <label className="field">

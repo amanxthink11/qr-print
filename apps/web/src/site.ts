@@ -1,17 +1,24 @@
-// Business details shown on the landing and legal pages.
-// Optional fields set to null are left out of the pages entirely.
+// Business details shown on the landing and legal pages. Brand values come
+// from shared/brand.ts. Optional fields set to null are left out of the pages.
 // Razorpay activation and India's DPDP Act may ask for a postal address and a
 // named grievance officer: add them here when available.
+//
+// NOTE: "PrintMonk" trademark and domain availability are UNVERIFIED. The legal
+// name must match the KYC name used with the payment provider.
+import { brand, stable } from '@brand'
+
 export const site = {
-  product: 'QR Print',
-  legalName: 'QR Print',
+  product: brand.name,
+  deskName: brand.deskName,
+  formerName: brand.formerName,
+  legalName: brand.name,
   address: null as string | null,
-  email: 'support@amanxthink11.com',
+  email: brand.supportEmail,
   phone: null as string | null,
   grievanceOfficer: null as string | null,
-  github: 'https://github.com/amanxthink11/qr-print',
+  github: stable.repo,
   // Fixed-name asset on every release, so this always starts the newest installer.
-  download: 'https://github.com/amanxthink11/qr-print/releases/latest/download/QR-Print-Desk-setup.exe',
-  releases: 'https://github.com/amanxthink11/qr-print/releases',
-  lastUpdated: '11 December 2026',
+  download: stable.downloadUrl,
+  releases: `${stable.repo}/releases`,
+  lastUpdated: '12 December 2026',
 }

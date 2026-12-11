@@ -1,8 +1,12 @@
 // Small localStorage helpers. Only non-sensitive convenience data lives here:
 // the customer's name and links to their own recent jobs.
 
-const NAME_KEY = 'qrprint.name'
-const JOBS_KEY = 'qrprint.recentJobs'
+import { stable } from '@brand'
+
+// Keys are kept from the QR Print era so customers keep their saved name and
+// recent jobs after the rebrand (PHASE-0-AUDIT R-5).
+const NAME_KEY = stable.storageKeys.customerName
+const JOBS_KEY = stable.storageKeys.recentJobs
 
 export interface RecentJob {
   jobId: string
@@ -46,4 +50,4 @@ export function rememberJob(job: RecentJob) {
 }
 
 /** Status links keep the secret token in the #fragment, which browsers never send to servers. */
-export const jobLink = (jobId: string, token: string) => `/j/${jobId}#${token}`
+export const jobLink = (jobId: string, token: string) => stable.jobPath(jobId, token)

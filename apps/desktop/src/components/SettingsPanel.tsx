@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { brand } from '@brand'
 import { isValidUpiVpa } from '@rules'
 import { backendStatus, listPrinters, type BackendStatus, type PrinterInfo } from '../lib/printing'
 import type { LocalSettings } from '../lib/settings'
@@ -39,7 +40,7 @@ function UpiSettings({ shop, onShopChange }: { shop: Shop; onShopChange: (shop: 
     <div className="stack-sm">
       <span className="label">UPI payments (Pro)</span>
       <span className="muted small">
-        Customers get a "Pay with UPI" button with the amount filled in. Money goes straight to your account: QR Print
+        Customers get a "Pay with UPI" button with the amount filled in. Money goes straight to your account: {brand.name}
         takes no commission.
       </span>
       <label className="field">

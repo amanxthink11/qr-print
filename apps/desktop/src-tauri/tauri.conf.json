@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "QR Print Desk",
+  "productName": "PrintMonk Desk",
   "version": "0.2.0",
   "identifier": "org.qrprint.desk",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "QR Print Desk",
+        "title": "PrintMonk Desk",
         "width": 1120,
         "height": 780,
         "minWidth": 760,
@@ -35,12 +35,13 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "QR Print contributors",
-    "shortDescription": "Print counter for QR Print shops",
-    "copyright": "MIT License",
+    "publisher": "PrintMonk contributors",
+    "shortDescription": "PrintMonk: Scan. Upload. Print.",
+    "copyright": "MIT License. PrintMonk (formerly QR Print) contributors",
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerHooks": "./windows/hooks.nsh"
       }
     },
     "icon": [

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
+import { brand } from '@brand'
 import JobCard from './JobCard'
+import Logo from './Logo'
 import PlanCard from './PlanCard'
 import QrCard from './QrCard'
 import SettingsPanel from './SettingsPanel'
@@ -60,6 +62,10 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
     <div className="dashboard">
       <header className="topbar">
         <div>
+          <div className="brand-line">
+            <Logo size={20} />
+            {brand.deskName}
+          </div>
           <h1>{shop.name}</h1>
           <span className={`pill ${heartbeatOk ? 'ok' : 'warn'}`}>
             {heartbeatOk ? 'Online for customers' : 'Connection problem: customers may see you as offline'}

@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { PLAN_LIMITS } from '@rules'
 import { site } from '../site'
 
-export type LegalPage = 'terms' | 'privacy' | 'refunds' | 'contact'
+export type { LegalPage } from '../lib/routes'
+import type { LegalPage } from '../lib/routes'
 
 const contactBlock = (
   <ul className="plain-list">
@@ -26,7 +27,7 @@ const pages: Record<LegalPage, { title: string; body: ReactNode }> = {
     body: (
       <>
         <p>
-          These terms apply to the hosted {site.product} service (the customer upload portal, the QR Print Desk app and
+          {site.product} was previously called {site.formerName}. These terms apply to the hosted {site.product} service (the customer upload portal, the {site.deskName} app and
           the cloud backend), run by {site.legalName} ("we"). By creating a shop account or uploading a document you
           agree to them.
         </p>

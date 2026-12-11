@@ -52,5 +52,5 @@ pub fn run() {
             print_pdf
         ])
         .run(tauri::generate_context!())
-        .expect("error while running QR Print Desk");
+        .expect("error while running PrintMonk Desk");
 }

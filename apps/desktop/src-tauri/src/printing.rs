@@ -77,7 +77,7 @@ impl PrintRequest {
             .take(100)
             .collect();
         if t.trim().is_empty() {
-            "QR Print job".into()
+            "PrintMonk job".into()
         } else {
             t
         }
@@ -343,8 +343,11 @@ mod platform {
     /// Where SumatraPDF is looked for, in order.
     pub fn sumatra_candidates() -> Vec<PathBuf> {
         let mut c = Vec::new();
-        if let Ok(p) = std::env::var("QRPRINT_SUMATRA") {
-            c.push(PathBuf::from(p));
+        // PRINTMONK_SUMATRA, or the pre-rebrand QRPRINT_SUMATRA (still honoured).
+        for var in ["PRINTMONK_SUMATRA", "QRPRINT_SUMATRA"] {
+            if let Ok(p) = std::env::var(var) {
+                c.push(PathBuf::from(p));
+            }
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
@@ -379,7 +382,7 @@ mod platform {
             None => BackendStatus {
                 ready: false,
                 backend: "SumatraPDF".into(),
-                detail: "SumatraPDF.exe not found. Install SumatraPDF, or place SumatraPDF.exe next to this app, or set QRPRINT_SUMATRA.".into(),
+                detail: "SumatraPDF.exe not found. Install SumatraPDF, or place SumatraPDF.exe next to this app, or set PRINTMONK_SUMATRA.".into(),
             },
         }
     }

@@ -1,3 +1,4 @@
+import { brand } from '@brand'
 import { formatMoney, PLAN_LIMITS, PRO_PRICE_PAISE } from '@rules'
 import { navigate } from '../lib/router'
 import type { T } from '../lib/i18n'
@@ -18,6 +19,7 @@ const faqs: [string, string][] = [
   ['Do you take a commission on prints?', 'Never. Customers pay you directly by UPI or cash. You only pay for the Pro plan if you choose it.'],
   ['Which printers work?', 'Any printer installed on your Windows PC (Mac and Linux via CUPS). Install SumatraPDF once for silent printing.'],
   ['Is my customers\' data safe?', 'Documents are private and only your shop can open them. They are deleted after printing or within 24 hours, and the code is public for anyone to audit.'],
+  [`Is ${brand.name} the same as ${brand.formerName}?`, `Yes. ${brand.formerName} is now called ${brand.name}. Your shop, QR posters, settings and plan keep working; nothing to change.`],
   ['What happens when I reach the free limit?', `On the free plan, new uploads pause after ${PLAN_LIMITS.free} jobs in a month until the next month, or until you upgrade.`],
 ]
 
@@ -48,8 +50,9 @@ export default function Landing({ t }: { t: T }) {
       )}
 
       <section className="hero">
-        <p className="eyebrow">For xerox shops, cyber cafés and CSC centres</p>
+        <p className="eyebrow">{brand.tagline}</p>
         <h1>Customers print from their phone. No WhatsApp, no pen drives.</h1>
+        <p className="muted">For xerox shops, cyber cafés and CSC centres.</p>
         <p className="lead">
           Put one QR code on your counter. Customers scan it, upload a PDF or photo, choose copies and colour, and the job
           appears on your PC, ready to print with one click.
@@ -73,7 +76,7 @@ export default function Landing({ t }: { t: T }) {
 
       <section className="steps">
         {[
-          ['1', 'Install QR Print Desk', 'Create your shop and print your QR poster.'],
+          ['1', `Install ${brand.deskName}`, 'Create your shop and print your QR poster.'],
           ['2', 'Customer scans and uploads', 'From any phone, with no app or login.'],
           ['3', 'You press Print', 'The file is deleted automatically afterwards.'],
         ].map(([n, title, text]) => (

@@ -1,8 +1,8 @@
 SumatraPDF (bundled for silent printing)
 =======================================
 
-QR Print Desk ships an unmodified copy of SumatraPDF (SumatraPDF.exe and
-libmupdf.dll) in this folder. QR Print Desk runs it as a separate program to
+PrintMonk Desk ships an unmodified copy of SumatraPDF (SumatraPDF.exe and
+libmupdf.dll) in this folder. PrintMonk Desk runs it as a separate program to
 print PDF files without opening any window.
 
 SumatraPDF
@@ -20,5 +20,5 @@ The corresponding source code for the exact bundled version can be obtained
 from the links above, or on request from support@amanxthink11.com for at least
 three years from the date this installer was distributed.
 
-QR Print Desk itself is licensed under the MIT licence:
+PrintMonk Desk itself is licensed under the MIT licence:
   https://github.com/amanxthink11/qr-print

@@ -1,18 +1,21 @@
 :root {
-  --bg: #f6f7f9;
+  /* PrintMonk palette (shared/brand.ts) */
+  --bg: #f8fafc;
   --surface: #ffffff;
   --text: #0f172a;
   --muted: #64748b;
   --border: #e2e8f0;
-  --accent: #0f172a;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
   --accent-text: #ffffff;
-  --ok: #15803d;
-  --ok-bg: #dcfce7;
+  --ok: #047857; /* text-safe success */
+  --ok-fill: #10b981;
+  --ok-bg: #d1fae5;
   --warn: #a16207;
   --warn-bg: #fef9c3;
   --error: #b91c1c;
   --error-bg: #fee2e2;
-  --info: #1d4ed8;
+  --info: #2563eb;
   --info-bg: #dbeafe;
   --radius: 14px;
   color-scheme: light;
@@ -84,17 +87,6 @@ button:disabled {
   text-decoration: none;
 }
 
-.brand-mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background:
-    linear-gradient(var(--text), var(--text)) 3px 3px / 7px 7px no-repeat,
-    linear-gradient(var(--text), var(--text)) 12px 3px / 7px 7px no-repeat,
-    linear-gradient(var(--text), var(--text)) 3px 12px / 7px 7px no-repeat,
-    linear-gradient(#22c55e, #22c55e) 12px 12px / 7px 7px no-repeat;
-  border: 1.5px solid var(--text);
-}
 
 .content {
   padding-top: 8px;
@@ -307,6 +299,10 @@ select {
   color: var(--accent-text);
 }
 
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
 .secondary {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -377,7 +373,7 @@ select {
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  background: #15803d;
+  background: var(--ok);
 }
 
 
@@ -408,9 +404,10 @@ select {
 
 .eyebrow {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ok);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--accent);
 }
 
 .lead {
@@ -449,7 +446,7 @@ select {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--text);
+  background: var(--accent);
   color: #fff;
   font-weight: 700;
   font-size: 0.9rem;
@@ -492,7 +489,7 @@ select {
 }
 
 .plan.featured {
-  border: 2px solid var(--text);
+  border: 2px solid var(--accent);
 }
 
 .price {

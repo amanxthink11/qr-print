@@ -15,7 +15,8 @@
     "noEmit": true,
     "types": ["vite/client"],
     "paths": {
-      "@rules": ["../../supabase/functions/_shared/jobRules.ts"]
+      "@rules": ["../../supabase/functions/_shared/jobRules.ts"],
+      "@brand": ["../../shared/brand.ts"]
     }
   },
   "include": ["src"]

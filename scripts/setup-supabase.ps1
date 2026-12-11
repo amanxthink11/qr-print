@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-time setup of a Supabase Cloud project for QR Print.
+  One-time setup of a Supabase Cloud project for PrintMonk.
 
 .DESCRIPTION
   1. Log in once (opens the browser, no token to copy):

@@ -1,38 +1,24 @@
 import { useEffect, useState } from 'react'
+import { brand } from '@brand'
 import { configError } from './lib/api'
 import { useI18n } from './lib/i18n'
 import { navigate } from './lib/router'
+import { parseRoute, type Route } from './lib/routes'
 import Footer from './components/Footer'
+import Logo from './components/Logo'
 import Landing from './pages/Landing'
-import Legal, { type LegalPage } from './pages/Legal'
+import Legal from './pages/Legal'
 import ShopUpload from './pages/ShopUpload'
 import JobStatusPage from './pages/JobStatus'
 
-type Route =
-  | { page: 'home' }
-  | { page: 'legal'; doc: LegalPage }
-  | { page: 'shop'; shopId: string }
-  | { page: 'job'; jobId: string; token: string }
-
-const LEGAL_PAGES: LegalPage[] = ['terms', 'privacy', 'refunds', 'contact']
-
-function parseRoute(): Route {
-  const path = window.location.pathname
-  const shop = path.match(/^\/s\/([a-z0-9-]{3,40})\/?$/)
-  if (shop) return { page: 'shop', shopId: shop[1] }
-  const job = path.match(/^\/j\/([0-9a-f-]{36})\/?$/i)
-  if (job) return { page: 'job', jobId: job[1], token: decodeURIComponent(window.location.hash.slice(1)) }
-  const legal = path.match(/^\/([a-z]+)\/?$/)
-  if (legal && (LEGAL_PAGES as string[]).includes(legal[1])) return { page: 'legal', doc: legal[1] as LegalPage }
-  return { page: 'home' }
-}
+const currentRoute = (): Route => parseRoute(window.location.pathname, window.location.hash)
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(parseRoute)
+  const [route, setRoute] = useState<Route>(currentRoute)
   const i18n = useI18n()
 
   useEffect(() => {
-    const onPop = () => setRoute(parseRoute())
+    const onPop = () => setRoute(currentRoute())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -43,13 +29,14 @@ export default function App() {
         <a
           className="brand"
           href="/"
+          aria-label={`${brand.name} home`}
           onClick={e => {
             e.preventDefault()
             navigate('/')
           }}
         >
-          <span className="brand-mark" aria-hidden="true" />
-          {i18n.t('appName')}
+          <Logo size={26} />
+          <span>{brand.name}</span>
         </a>
         <button type="button" className="link-button" onClick={i18n.toggle}>
           {i18n.t('language')}

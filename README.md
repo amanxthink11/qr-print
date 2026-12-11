@@ -1,4 +1,6 @@
-# QR Print
+# PrintMonk
+
+**Scan. Upload. Print.** PrintMonk was previously called **QR Print**. Existing shops, QR posters, links and settings keep working unchanged.
 
 An open-source print counter for print shops and cyber cafés. A customer scans the shop's QR code, picks a PDF or photos on their phone, and the job appears on the shop PC, ready to print. There's no app to install, no Wi-Fi password and no WhatsApp forwarding.
 
@@ -17,7 +19,7 @@ Read the full documentation in [**docs/**](docs/README.md):
 ## How it works
 
 ```
- Customer phone                         Supabase                          Shop PC (QR Print Desk)
+ Customer phone                         Supabase                          Shop PC (PrintMonk Desk)
  ──────────────                         ────────                          ───────────────────────
  /s/<shop-id>  ── create-job ─────────► Edge Function: validates shop,
                                         rate-limits by IP, inserts job,
@@ -34,7 +36,7 @@ Read the full documentation in [**docs/**](docs/README.md):
 | Folder | What it is |
 |---|---|
 | [`apps/web`](apps/web) | Customer portal (React + Vite). Mobile-first, English and Hindi. Photos are converted to one PDF on the phone (EXIF rotation fixed, resized) |
-| [`apps/desktop`](apps/desktop) | **QR Print Desk**, the shop app (Tauri 2: Rust + React). Live queue, silent printing, QR poster, prices |
+| [`apps/desktop`](apps/desktop) | **PrintMonk Desk**, the shop app (Tauri 2: Rust + React). Live queue, silent printing, QR poster, prices |
 | [`supabase/migrations`](supabase/migrations) | Schema, Row Level Security, storage policies and RPCs, with every security rule in one file |
 | [`supabase/functions`](supabase/functions) | Edge Functions: `create-job`, `submit-job`, `cleanup`, plus `_shared/jobRules.ts` (validation shared with both apps) |
 | [`tests`](tests) | Vitest tests for the shared rules and the PDF builder |
@@ -113,7 +115,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-sumatra.ps1   # bundl
 npm run build:desktop
 ```
 
-Attach the installer to the GitHub release **twice**: once under its versioned name, and once as `QR-Print-Desk-setup.exe`. The website's Download button points to `releases/latest/download/QR-Print-Desk-setup.exe`, so it always serves the newest version.
+Attach the installer to the GitHub release under its versioned name **and** under both fixed names: `PrintMonk-Desk-setup.exe` (new) and `QR-Print-Desk-setup.exe` (legacy, still linked from the website and older docs). `releases/latest/download/<fixed name>` then always serves the newest version.
+
+## Brand
+
+Brand name, tagline, colours and the values that must never change (app identifier, portal origin, `/s/` and `/j/` routes, saved-settings keys, download names) live in [`shared/brand.ts`](shared/brand.ts), imported by both apps as `@brand`. See [docs/product/PHASE-0-AUDIT.md §6](docs/product/PHASE-0-AUDIT.md) for why.
 
 ## Roadmap
 

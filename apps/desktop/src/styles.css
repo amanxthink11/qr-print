@@ -1,17 +1,20 @@
 :root {
-  --bg: #f1f3f6;
+  /* PrintMonk palette (shared/brand.ts) */
+  --bg: #f8fafc;
   --surface: #ffffff;
   --text: #0f172a;
   --muted: #64748b;
   --border: #e2e8f0;
-  --accent: #0f172a;
-  --ok: #15803d;
-  --ok-bg: #dcfce7;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --ok: #047857; /* text-safe success */
+  --ok-fill: #10b981;
+  --ok-bg: #d1fae5;
   --warn: #a16207;
   --warn-bg: #fef9c3;
   --error: #b91c1c;
   --error-bg: #fee2e2;
-  --info: #1d4ed8;
+  --info: #2563eb;
   --info-bg: #dbeafe;
   --radius: 12px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -175,6 +178,10 @@ select {
   border: 0;
   background: var(--accent);
   color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 .secondary {
@@ -458,10 +465,20 @@ select {
 
 .meter-fill {
   height: 100%;
-  background: var(--ok);
+  background: var(--ok-fill);
 }
 
 .meter-fill.warn {
   background: var(--warn);
 }
 
+
+.brand-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}

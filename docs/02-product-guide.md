@@ -1,8 +1,8 @@
 # Product guide
 
-QR Print has two faces:
+PrintMonk has two faces:
 
-- **QR Print Desk** is the app on the shop's counter PC: the queue, printing, the QR code and settings.
+- **PrintMonk Desk** is the app on the shop's counter PC: the queue, printing, the QR code and settings.
 - **The customer portal** is the web page a customer reaches by scanning the shop's QR code. Nothing to install.
 
 ---
@@ -17,7 +17,7 @@ QR Print has two faces:
 Requirements: Windows 10 or 11, an internet connection, and a printer installed in Windows. Any printer that prints from Word will work.
 
 ### 2. Create your shop
-1. Open **QR Print Desk**, click **Create an account**, and enter your email and a password.
+1. Open **PrintMonk Desk**, click **Create an account**, and enter your email and a password.
 2. If asked, confirm your email from the link you receive, then sign in.
 3. Enter your **shop name**. A shop link is suggested, for example `qr-print-omega.vercel.app/s/ravi-xerox`. **The link can't be changed later**, because it is printed on your QR poster.
 
@@ -55,7 +55,7 @@ The **Plan** card shows how many jobs you've received this month.
 | Priority support | | ✓ |
 | Price | ₹0 | ₹199 / month or ₹1,499 / year |
 
-**UPI payments (Pro):** in **Settings → UPI payments**, enter your UPI ID (for example `shopname@okaxis`) and the name customers should see. After uploading, the customer's status page shows **Pay with UPI ₹X**, which opens their UPI app (GPay, PhonePe, Paytm, BHIM and others) with your UPI ID and the exact amount filled in. **The money goes directly to your bank account.** QR Print never touches it and takes no commission. Check the payment on your own phone, as you do today.
+**UPI payments (Pro):** in **Settings → UPI payments**, enter your UPI ID (for example `shopname@okaxis`) and the name customers should see. After uploading, the customer's status page shows **Pay with UPI ₹X**, which opens their UPI app (GPay, PhonePe, Paytm, BHIM and others) with your UPI ID and the exact amount filled in. **The money goes directly to your bank account.** PrintMonk never touches it and takes no commission. Check the payment on your own phone, as you do today.
 
 When the free plan's 100 jobs are used up in a month, new uploads pause until the 1st of next month, or until you upgrade. Jobs already in your queue still print.
 
@@ -72,7 +72,7 @@ When the free plan's 100 jobs are used up in a month, new uploads pause until th
    - Up to 25 MB and 300 pages per job.
 4. **Choose options:** copies, black and white or colour, one-sided or two-sided, portrait or landscape, and paper size (A4, Letter or Legal). If the shop has set prices, you see an estimate.
 5. **Send to counter.** You get a **status page** that updates by itself: waiting, printing, printed, or not printed with the reason.
-6. **Pay** (if the shop uses QR Print Pro): tap **Pay with UPI ₹X** and approve in your UPI app.
+6. **Pay** (if the shop uses PrintMonk Pro): tap **Pay with UPI ₹X** and approve in your UPI app.
 
 **Your privacy**
 - Your file goes to a private storage area. **Only the shop you sent it to can open it.**
@@ -89,7 +89,7 @@ The portal is in **English and हिंदी**. Use the switch at the top righ
 **Does it work without internet?**
 No. The current version needs internet on both the phone and the shop PC. A local-network mode for shops without internet is on the [roadmap](04-business-model-and-roadmap.md).
 
-**Can two PCs in one shop run QR Print Desk?**
+**Can two PCs in one shop run PrintMonk Desk?**
 Yes. Sign in with the same account on both. A job is "claimed" before printing, so it can never be printed twice.
 
 **What file types are supported?**

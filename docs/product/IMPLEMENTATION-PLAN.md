@@ -2,6 +2,8 @@
 
 Based on [PHASE-0-AUDIT.md](PHASE-0-AUDIT.md) (commit `7869a48`, 11 Dec 2026). The finding IDs (H-1, M-3, R-4 and so on) refer to that document.
 
+> **Status update (12 Dec 2026):** the PrintMonk rebrand was done first, as requested ([PHASE-1-REBRAND.md](PHASE-1-REBRAND.md)), ahead of the correctness and release-engineering phases below. It follows the compatibility rules in Phase 3: identifier, routes, keys, allow-list and legacy download name unchanged; an installer migration was added and tested. The phases below still apply in their own order. **The auto-updater (2.1) is now the most urgent item**, so existing shops receive the rename.
+
 ## Principles
 1. **Keep every working feature.** Every phase ends with the [regression checklist](PHASE-0-AUDIT.md#8-feature-preservation-regression-checklist) passing.
 2. **Only add to the schema.** No columns are renamed or dropped while any released desktop version still reads them. New columns get defaults.

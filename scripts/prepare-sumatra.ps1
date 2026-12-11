@@ -9,7 +9,7 @@
   git; run this before `npm run build:desktop` on Windows.
 
   SumatraPDF is GPLv3 software by Krzysztof Kowalczyk and contributors, shipped
-  unmodified alongside QR Print Desk (an aggregate, not a combined work). Its
+  unmodified alongside PrintMonk Desk (an aggregate, not a combined work). Its
   licence notice is in apps/desktop/src-tauri/resources/sumatra/.
 #>
 $ErrorActionPreference = 'Stop'

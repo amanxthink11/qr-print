@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react'
+import { brand, stable } from '@brand'
 
 const en = {
-  appName: 'QR Print',
-  tagline: 'Send your document straight to the print counter.',
+  appName: brand.name as string,
+  tagline: brand.tagline as string,
   homeScan: 'Scan the QR code at a print shop to send your document.',
   recent: 'Your recent prints',
   loadingShop: 'Finding the shop…',
@@ -54,8 +55,8 @@ const en = {
 type Dict = typeof en
 
 const hi: Dict = {
-  appName: 'QR Print',
-  tagline: 'अपना डॉक्यूमेंट सीधे प्रिंट काउंटर पर भेजें।',
+  appName: brand.name,
+  tagline: brand.taglineHi,
   homeScan: 'डॉक्यूमेंट भेजने के लिए प्रिंट शॉप पर लगा QR कोड स्कैन करें।',
   recent: 'आपके हाल के प्रिंट',
   loadingShop: 'दुकान ढूँढ रहे हैं…',
@@ -104,11 +105,11 @@ const hi: Dict = {
   payShow: 'काउंटर पर भुगतान की पुष्टि दिखाएँ।',
 }
 
-const dicts = { en, hi }
+export const dicts = { en, hi }
 export type Lang = keyof typeof dicts
 export type TKey = keyof Dict
 
-const LANG_KEY = 'qrprint.lang'
+const LANG_KEY = stable.storageKeys.language
 
 function initialLang(): Lang {
   try {

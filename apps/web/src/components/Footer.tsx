@@ -31,7 +31,7 @@ export default function Footer() {
         </a>
       </nav>
       <p className="muted small">
-        © 2026 {site.product}. Open source under the MIT licence.
+        © 2026 {site.product} (formerly {site.formerName}). Open source under the MIT licence.
       </p>
     </footer>
   )

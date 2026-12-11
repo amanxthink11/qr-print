@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { stable } from '@brand'
 
 export interface LocalSettings {
   bwPrinter: string // '' = system default
@@ -7,7 +8,8 @@ export interface LocalSettings {
   sound: boolean
 }
 
-const KEY = 'qrprint.desk.settings'
+// Kept from QR Print so shops keep their printer choice after the rebrand.
+const KEY = stable.storageKeys.deskSettings
 const DEFAULTS: LocalSettings = { bwPrinter: '', colorPrinter: '', autoPrint: false, sound: true }
 
 function load(): LocalSettings {

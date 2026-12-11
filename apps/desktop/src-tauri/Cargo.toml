@@ -1,7 +1,7 @@
 [package]
 name = "qrprint-desk"
 version = "0.2.0"
-description = "QR Print shop counter: receives customer uploads and prints them."
+description = "PrintMonk Desk (formerly QR Print Desk): receives customer uploads and prints them."
 edition = "2021"
 publish = false
 license = "MIT"

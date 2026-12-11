@@ -13,13 +13,13 @@
 - **Open source builds trust.** The product handles identity documents. A shop, a CSC network or an auditor can read exactly what happens to them. Open source also brings contributors, translations and goodwill for free.
 - **Most shops won't self-host.** They want an installer and a QR code, which is what the hosted service sells: convenience, uptime, updates and support.
 - **Priced inside the existing market.** Competitors charge ₹99 to ₹999 a month (see [Problem and market](01-problem-and-market.md#competitors)). ₹199 a month sits at the low-middle, below WhatsApp-bot products and above bare queue tools.
-- **The free tier is real.** 100 jobs a month is enough for a shop to rely on QR Print and feel the difference. Shops that get busy upgrade.
+- **The free tier is real.** 100 jobs a month is enough for a shop to rely on PrintMonk and feel the difference. Shops that get busy upgrade.
 - **The paid feature saves time every day.** Pro's headline is **UPI payment straight to the shop with the amount filled in**, which ends "how much? ... which UPI?" at every job.
 
 ### No commission
-- **Customers pay shops directly by UPI.** QR Print never holds the money.
+- **Customers pay shops directly by UPI.** PrintMonk never holds the money.
 - **For shops,** "0% commission" is a promise competitors also make. Matching it removes an objection.
-- **For QR Print,** not handling customer money keeps it out of the RBI payment-aggregator rules and their licensing, escrow and reconciliation.
+- **For PrintMonk,** not handling customer money keeps it out of the RBI payment-aggregator rules and their licensing, escrow and reconciliation.
 - **The only revenue is the subscription,** which is simple and honest.
 
 ### Collecting subscriptions
@@ -41,7 +41,7 @@ Storage stays small because files are deleted within 24 hours. The main variable
 1. **Seed:** 10 to 20 shops near colleges, courts and stations, set up in person. Collect testimonials.
 2. **Content:** short Hindi YouTube and Instagram videos, such as "Stop sharing your WhatsApp number at the xerox shop", with an installation walkthrough.
 3. **Communities:** CSC VLE (village-level entrepreneur) groups, cyber café owner groups on WhatsApp, Telegram and Facebook.
-4. **The poster is the advert.** Every QR poster on a counter is seen by every customer. Add a small "Get QR Print for your shop" line on the free plan.
+4. **The poster is the advert.** Every QR poster on a counter is seen by every customer. Add a small "Get PrintMonk for your shop" line on the free plan.
 5. **Referral:** one free Pro month for each shop referred that stays active.
 6. **SEO:** landing pages for "QR printing software for xerox shop", "cyber café print from phone", and their Hindi equivalents.
 7. **Open source:** a Show HN or Product Hunt launch, and tutorials for self-hosting.
@@ -50,7 +50,7 @@ Storage stays small because files are deleted within 24 hours. The main variable
 
 ### Done (v0.2)
 - Secure cloud upload-to-print: a private bucket, auto-deletion, token-protected status, server-side validation and rate limits.
-- QR Print Desk for Windows: live queue, claim before printing, silent printing with built-in SumatraPDF, QR poster, prices.
+- PrintMonk Desk for Windows: live queue, claim before printing, silent printing with built-in SumatraPDF, QR poster, prices.
 - Customer portal in Hindi and English, with photos turned into a PDF on the phone and print options.
 - Plans and quotas, Razorpay billing (waiting for keys), UPI pay-to-shop.
 - Website: landing page, pricing, Terms, Privacy (DPDP), Refund and Contact pages.
