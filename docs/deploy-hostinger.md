@@ -29,6 +29,7 @@ In **Settings → Secrets and variables → Actions**:
 | Variable | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
 | Variable | `VITE_SUPABASE_ANON_KEY` | anon / publishable key |
 | Variable | `SUPABASE_PROJECT_REF` | `<ref>` |
+| Variable | `HOSTINGER_DEPLOY` | `true` (turns on the portal build for Hostinger) |
 | Variable | `PORTAL_ORIGIN` | `https://your-domain` (locks CORS to the portal) |
 | Secret | `SUPABASE_ACCESS_TOKEN` | personal access token |
 | Secret | `SUPABASE_DB_PASSWORD` | database password |

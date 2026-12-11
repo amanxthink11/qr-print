@@ -1,3 +1,7 @@
+# OPTIONAL - only for hosting the portal on Hostinger (Vercel builds on its own
+# and needs no workflow). Runs only when the repository variable
+# HOSTINGER_DEPLOY is set to true.
+#
 # Builds the customer portal and publishes the static files to the
 # `deploy-web` branch. Hostinger's Git auto-deploy watches that branch and
 # copies it into the website on every push (static sites are deployed as-is,
@@ -27,6 +31,7 @@ concurrency:
 
 jobs:
   build-and-publish:
+    if: vars.HOSTINGER_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check configuration

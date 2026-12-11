@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   One-time setup of the GitHub Actions variables and secrets that deploy
-  QR Print (portal -> Hostinger, backend -> Supabase Cloud).
+  QR Print (backend -> Supabase Cloud; portal -> Vercel or Hostinger).
 
 .DESCRIPTION
   Run it yourself in a terminal from the repo root:
@@ -70,7 +70,7 @@ Write-Host "  project ref: $ref"
 $anon = Read-Plain 'Anon / publishable key (public, safe to share)'
 if ($anon.Length -lt 20) { throw 'Anon key looks too short' }
 
-$portal = Read-Plain 'Portal address on Hostinger (e.g. https://print.example.com or https://xyz.hostingersite.com)'
+$portal = Read-Plain 'Portal address (e.g. https://qr-print.vercel.app or your own domain)'
 if ($portal -notmatch '^https://[a-z0-9.-]+$') { throw 'Use the bare origin, like https://print.example.com (no trailing path)' }
 
 Write-Host ""
@@ -110,7 +110,10 @@ Write-Host "Done." -ForegroundColor Cyan
 Write-Host "  .env written (desktop app build settings)"
 Write-Host "  supabase\cron.local.sql written: paste it into Supabase -> SQL Editor -> Run, AFTER the first Supabase deploy"
 Write-Host ""
-Write-Host "Starting the deploy workflows..."
+Write-Host "Starting the Supabase deploy..."
 gh workflow run deploy-supabase.yml --repo $Repo | Out-Null
-gh workflow run deploy-web.yml --repo $Repo | Out-Null
-Write-Host "Watch them at https://github.com/$Repo/actions"
+Write-Host "Watch it at https://github.com/$Repo/actions"
+Write-Host ""
+Write-Host "For Vercel, add these two Environment Variables to the project (both are public values):" -ForegroundColor Cyan
+Write-Host "  VITE_SUPABASE_URL      = $url"
+Write-Host "  VITE_SUPABASE_ANON_KEY = $anon"
