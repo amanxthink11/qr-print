@@ -6,6 +6,14 @@ An open-source print counter for print shops and cyber cafés. A customer scans 
 
 > Status: **MVP / early development.** The cloud flow works end to end. LAN-only mode, end-to-end encryption and payments are on the [roadmap](#roadmap).
 
+## Documentation
+
+Read the full documentation in [**docs/**](docs/README.md):
+- [The problem and the market](docs/01-problem-and-market.md)
+- [Product guide](docs/02-product-guide.md) (shops and customers)
+- [Architecture and security](docs/03-architecture-and-security.md)
+- [Business model and roadmap](docs/04-business-model-and-roadmap.md)
+
 ## How it works
 
 ```
