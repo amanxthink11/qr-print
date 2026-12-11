@@ -62,6 +62,12 @@ export default function Landing({ t }: { t: T }) {
             See pricing
           </a>
         </div>
+        <p className="muted small">
+          Windows 10/11 · about 17 MB · no admin rights needed ·{' '}
+          <a href={site.releases} target="_blank" rel="noopener">
+            release notes
+          </a>
+        </p>
         <p className="muted small">Customer here? {t('homeScan')}</p>
       </section>
 

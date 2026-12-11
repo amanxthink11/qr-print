@@ -10,6 +10,8 @@ export const site = {
   phone: null as string | null,
   grievanceOfficer: null as string | null,
   github: 'https://github.com/amanxthink11/qr-print',
-  download: 'https://github.com/amanxthink11/qr-print/releases/latest',
+  // Fixed-name asset on every release, so this always starts the newest installer.
+  download: 'https://github.com/amanxthink11/qr-print/releases/latest/download/QR-Print-Desk-setup.exe',
+  releases: 'https://github.com/amanxthink11/qr-print/releases',
   lastUpdated: '11 December 2026',
 }

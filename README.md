@@ -98,6 +98,15 @@ npm run test:rust      # Rust: printing command lines, validation, parsing
 npm run typecheck      # both apps
 ```
 
+## Releasing the desktop app
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\prepare-sumatra.ps1   # bundles SumatraPDF (Windows)
+npm run build:desktop
+```
+
+Attach the installer to the GitHub release **twice**: once under its versioned name, and once as `QR-Print-Desk-setup.exe`. The website's Download button points to `releases/latest/download/QR-Print-Desk-setup.exe`, so it always serves the newest version.
+
 ## Roadmap
 
 - [ ] **LAN mode**: the desktop app serves the portal on the shop Wi-Fi with a pairing token in the QR code, so it works with no internet
