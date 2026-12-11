@@ -9,7 +9,8 @@ dist/
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
 # SumatraPDF is downloaded by scripts/fetch-sumatra.ps1, never committed
-apps/desktop/src-tauri/resources/SumatraPDF.exe
+apps/desktop/src-tauri/resources/sumatra/*.exe
+apps/desktop/src-tauri/resources/sumatra/*.dll
 
 # Supabase local state
 supabase/.branches/

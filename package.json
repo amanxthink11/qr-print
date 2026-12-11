@@ -1,7 +1,7 @@
 {
   "name": "qr-print",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Open-source QR-code print counter for print shops: customers upload from their phone, the shop prints from its PC.",
   "workspaces": [

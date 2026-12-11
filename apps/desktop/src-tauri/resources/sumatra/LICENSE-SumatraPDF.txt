@@ -1,0 +1,24 @@
+SumatraPDF (bundled for silent printing)
+=======================================
+
+QR Print Desk ships an unmodified copy of SumatraPDF (SumatraPDF.exe and
+libmupdf.dll) in this folder. QR Print Desk runs it as a separate program to
+print PDF files without opening any window.
+
+SumatraPDF
+  Copyright 2006-2025 Krzysztof Kowalczyk and all SumatraPDF authors
+  Licensed under the GNU General Public License, version 3 (GPLv3).
+  Website:      https://www.sumatrapdfreader.org/
+  Source code:  https://github.com/sumatrapdfreader/sumatrapdf
+  Licence text: https://www.gnu.org/licenses/gpl-3.0.html
+
+SumatraPDF includes MuPDF (libmupdf.dll), Copyright Artifex Software, Inc.,
+licensed under the GNU Affero General Public License, version 3.
+  Source code:  https://mupdf.com/
+
+The corresponding source code for the exact bundled version can be obtained
+from the links above, or on request from support@amanxthink11.com for at least
+three years from the date this installer was distributed.
+
+QR Print Desk itself is licensed under the MIT licence:
+  https://github.com/amanxthink11/qr-print

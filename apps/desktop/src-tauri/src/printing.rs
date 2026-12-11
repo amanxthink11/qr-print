@@ -348,6 +348,8 @@ mod platform {
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
+                // Bundled by the Windows installer (tauri.windows.conf.json).
+                c.push(dir.join("sumatra").join("SumatraPDF.exe"));
                 c.push(dir.join("SumatraPDF.exe"));
                 c.push(dir.join("resources").join("SumatraPDF.exe"));
             }

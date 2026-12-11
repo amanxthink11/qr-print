@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "resources/sumatra/SumatraPDF.exe": "sumatra/SumatraPDF.exe",
+      "resources/sumatra/libmupdf.dll": "sumatra/libmupdf.dll",
+      "resources/sumatra/LICENSE-SumatraPDF.txt": "sumatra/LICENSE-SumatraPDF.txt"
+    }
+  }
+}
