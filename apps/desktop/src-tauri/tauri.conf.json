@@ -34,7 +34,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
+    "publisher": "QR Print contributors",
+    "shortDescription": "Print counter for QR Print shops",
+    "copyright": "MIT License",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
