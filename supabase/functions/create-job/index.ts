@@ -14,6 +14,8 @@ import {
   adminClient,
   clientIp,
   errorResponse,
+  ipHash,
+  ipHashKey,
   json,
   randomToken,
   readJson,
@@ -23,9 +25,9 @@ import {
 
 const IP_JOBS_PER_10_MIN = Number(Deno.env.get('IP_JOBS_PER_10_MIN') ?? 15)
 const SHOP_MAX_OPEN_JOBS = Number(Deno.env.get('SHOP_MAX_OPEN_JOBS') ?? 200)
-const IP_HASH_SALT = Deno.env.get('IP_HASH_SALT') ?? ''
+const SHOP_JOBS_PER_10_MIN = Number(Deno.env.get('SHOP_JOBS_PER_10_MIN') ?? 60)
 
-serve(async req => {
+serve('create-job', async (req, log) => {
   const body = await readJson(req)
   if (!body) return errorResponse(400, 'Invalid JSON body')
 
@@ -69,16 +71,30 @@ serve(async req => {
   }
 
   // Rate limits, enforced on the server (a client cannot bypass these).
-  const ipHash = await sha256Hex(IP_HASH_SALT + clientIp(req))
+  const ipKey = await ipHash(clientIp(req), ipHashKey())
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { count: ipCount, error: ipErr } = await admin
     .from('print_jobs')
     .select('id', { count: 'exact', head: true })
-    .eq('client_ip_hash', ipHash)
+    .eq('client_ip_hash', ipKey)
     .gte('created_at', since)
   if (ipErr) return errorResponse(500, 'Rate limit check failed')
   if ((ipCount ?? 0) >= IP_JOBS_PER_10_MIN) {
+    log.warn('ratelimit.ip', { shop_id: shopId })
     return errorResponse(429, 'Too many uploads from this network. Please wait a few minutes.')
+  }
+
+  // Per-shop burst limit: does not depend on the client IP, which can be
+  // shared (carrier NAT) or influenced by proxies.
+  const { count: shopRecent, error: shopRecentErr } = await admin
+    .from('print_jobs')
+    .select('id', { count: 'exact', head: true })
+    .eq('shop_id', shopId)
+    .gte('created_at', since)
+  if (shopRecentErr) return errorResponse(500, 'Rate limit check failed')
+  if ((shopRecent ?? 0) >= SHOP_JOBS_PER_10_MIN) {
+    log.warn('ratelimit.shop', { shop_id: shopId })
+    return errorResponse(429, 'This shop is receiving many uploads right now. Please try again in a few minutes.')
   }
 
   const { count: openCount, error: openErr } = await admin
@@ -105,7 +121,7 @@ serve(async req => {
     ...opts.value,
     status: 'uploading',
     status_token_hash: await sha256Hex(statusToken),
-    client_ip_hash: ipHash,
+    client_ip_hash: ipKey,
   })
   if (insertErr) return errorResponse(500, 'Could not create job')
 
@@ -117,6 +133,7 @@ serve(async req => {
     return errorResponse(500, 'Could not prepare upload')
   }
 
+  log.info('job.created', { shop_id: shopId, job_id: jobId, size_bytes: size })
   return json(200, {
     jobId,
     statusToken,

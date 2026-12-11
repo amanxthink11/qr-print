@@ -1,83 +1,77 @@
 // POST /functions/v1/billing-webhook   (called by Razorpay)
-// Verifies X-Razorpay-Signature (HMAC-SHA256 of the raw body with the webhook
-// secret), records the event once (idempotent on x-razorpay-event-id) and
-// updates the shop's plan.
+//
+// 1. Verifies X-Razorpay-Signature (HMAC-SHA256 of the raw body, webhook secret).
+// 2. Normalises the event and keeps only ids, statuses and amounts (no e-mail,
+//    phone or card data is stored).
+// 3. Calls apply_billing_event(), which records AND applies the event in ONE
+//    database transaction:
+//      - duplicate delivery            -> no-op ("duplicate")
+//      - older than the last applied   -> recorded, no change ("stale")
+//      - plan update fails             -> nothing is recorded as processed,
+//                                         we answer 500 and Razorpay retries.
+//    So a recorded event can never permanently skip a failed update.
 //
 // Razorpay dashboard -> Webhooks: URL https://<ref>.supabase.co/functions/v1/billing-webhook
-// Events: subscription.activated, subscription.charged, subscription.resumed,
-//         subscription.cancelled, subscription.completed, subscription.halted, subscription.paused
+// Events: subscription.activated, .charged, .resumed, .cancelled, .completed, .halted, .paused
 // Secret: RAZORPAY_WEBHOOK_SECRET
-import { adminClient, errorResponse, hmacSha256Hex, json, timingSafeEqual } from '../_shared/http.ts'
+import { parseWebhook, SUBSCRIPTION_EVENTS, verifySignature } from '../_shared/billing.ts'
+import { adminClient, errorResponse, json, requestLogger } from '../_shared/http.ts'
 
 const SECRET = Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? ''
-const GRACE_MS = 3 * 24 * 3600 * 1000 // keep Pro for 3 days if a renewal payment is late
-
-const ACTIVATE = new Set(['subscription.activated', 'subscription.charged', 'subscription.resumed'])
-const END = new Set(['subscription.cancelled', 'subscription.completed', 'subscription.halted', 'subscription.paused'])
-
-interface SubscriptionEntity {
-  id: string
-  customer_id?: string | null
-  current_end?: number | null
-  status?: string
-}
 
 Deno.serve(async req => {
+  const log = requestLogger('billing-webhook', req)
   if (req.method !== 'POST') return errorResponse(405, 'Method not allowed')
-  if (!SECRET) return errorResponse(503, 'Webhook not configured')
+  if (!SECRET) {
+    log.warn('webhook.not_configured')
+    return errorResponse(503, 'Webhook not configured')
+  }
 
   const raw = await req.text()
-  const signature = req.headers.get('x-razorpay-signature') ?? ''
-  if (!timingSafeEqual(await hmacSha256Hex(SECRET, raw), signature)) {
+  if (!(await verifySignature(SECRET, raw, req.headers.get('x-razorpay-signature')))) {
+    log.warn('webhook.bad_signature', { bytes: raw.length })
     return errorResponse(401, 'Bad signature')
   }
 
-  let payload: { event?: string; payload?: { subscription?: { entity?: SubscriptionEntity } } }
-  try {
-    payload = JSON.parse(raw)
-  } catch {
-    return errorResponse(400, 'Invalid JSON')
+  const parsed = parseWebhook(raw, req.headers.get('x-razorpay-event-id'))
+  if (!parsed.ok) {
+    log.warn('webhook.invalid', { status: parsed.status, reason: parsed.error })
+    return errorResponse(parsed.status, parsed.error)
   }
-  const event = payload.event ?? ''
-  const sub = payload.payload?.subscription?.entity
-  const eventId = req.headers.get('x-razorpay-event-id') ?? `${event}:${sub?.id}:${sub?.current_end ?? ''}`
+  const ev = parsed.value
+  const ctx = { event_id: ev.eventId, event: ev.event, subscription_id: ev.subscriptionId }
+
+  if (!SUBSCRIPTION_EVENTS.has(ev.event)) {
+    // Acknowledge so Razorpay stops retrying; nothing to apply.
+    log.info('webhook.ignored', ctx)
+    return json(200, { ok: true, ignored: 'event' })
+  }
 
   const admin = adminClient()
+  const { data, error } = await admin.rpc('apply_billing_event', {
+    p_event_id: ev.eventId,
+    p_event: ev.event,
+    p_subscription_id: ev.subscriptionId,
+    p_customer_id: ev.customerId,
+    p_period_end: ev.periodEnd,
+    p_event_at: ev.eventAt,
+    p_payload: ev.minimal,
+  })
 
-  // Find the shop by the subscription id we stored at checkout. Notes are not
-  // trusted for this: only a subscription this service created can upgrade a shop.
-  let shopId: string | null = null
-  if (sub?.id) {
-    const { data } = await admin.from('shops').select('id').eq('razorpay_subscription_id', sub.id).maybeSingle()
-    shopId = data?.id ?? null
+  if (error) {
+    // Make the failure visible (separate transaction), then let Razorpay retry.
+    await admin
+      .rpc('record_billing_failure', { p_event_id: ev.eventId, p_event: ev.event, p_error: error.message })
+      .then(() => {}, () => {})
+    await log.alert('billing_apply_failed', `Could not apply ${ev.event}; Razorpay will retry`, {
+      ...ctx,
+      code: error.code,
+    })
+    return errorResponse(500, 'Could not apply event')
   }
 
-  const { error: logErr } = await admin
-    .from('billing_events')
-    .insert({ event_id: eventId, event, shop_id: shopId, payload })
-  if (logErr) {
-    if (logErr.code === '23505') return json(200, { ok: true, duplicate: true })
-    return errorResponse(500, 'Could not record event')
-  }
-
-  if (!shopId || !sub) return json(200, { ok: true, ignored: 'unknown subscription' })
-
-  const periodEnd = sub.current_end ? sub.current_end * 1000 : null
-  let update: Record<string, unknown> | null = null
-  if (ACTIVATE.has(event)) {
-    update = {
-      plan: 'pro',
-      plan_expires_at: periodEnd ? new Date(periodEnd + GRACE_MS).toISOString() : null,
-      razorpay_customer_id: sub.customer_id ?? null,
-    }
-  } else if (END.has(event)) {
-    // Paid time is honoured: Pro stays until the end of the current period.
-    update = { plan_expires_at: new Date(periodEnd ?? Date.now()).toISOString() }
-  }
-
-  if (update) {
-    const { error } = await admin.from('shops').update(update).eq('id', shopId)
-    if (error) return errorResponse(500, 'Could not update plan')
-  }
-  return json(200, { ok: true })
+  const outcome = data as string
+  if (outcome === 'unknown_subscription') log.warn('webhook.unknown_subscription', ctx)
+  else log.info('webhook.processed', { ...ctx, outcome })
+  return json(200, { ok: true, outcome })
 })

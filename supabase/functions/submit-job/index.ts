@@ -1,14 +1,16 @@
 // POST /functions/v1/submit-job
 // Body: { jobId, statusToken }
-// Verifies the uploaded file really is a PDF within limits, counts its pages,
-// and moves the job from 'uploading' to 'pending' so the shop sees it.
+// Verifies the uploaded file is a structurally sound PDF within limits,
+// counts its pages, and moves the job from 'uploading' to 'pending' so the
+// shop sees it. Anything rejected is deleted from storage at once.
 import { PDFDocument } from 'npm:pdf-lib@1.17.1'
-import { isPdfMagic, MAX_PAGES, MAX_UPLOAD_BYTES } from '../_shared/jobRules.ts'
-import { adminClient, errorResponse, json, readJson, serve, sha256Hex } from '../_shared/http.ts'
+import { MAX_UPLOAD_BYTES } from '../_shared/jobRules.ts'
+import { checkPages, scanPdf } from '../_shared/pdfCheck.ts'
+import { adminClient, errorResponse, json, readJson, serve, sha256Hex, timingSafeEqual } from '../_shared/http.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-serve(async req => {
+serve('submit-job', async (req, log) => {
   const body = await readJson(req)
   if (!body) return errorResponse(400, 'Invalid JSON body')
   const { jobId, statusToken } = body
@@ -20,21 +22,25 @@ serve(async req => {
   const admin = adminClient()
   const { data: job, error } = await admin
     .from('print_jobs')
-    .select('id, status, storage_path, status_token_hash')
+    .select('id, shop_id, status, storage_path, status_token_hash')
     .eq('id', jobId)
     .maybeSingle()
   if (error) return errorResponse(500, 'Could not load job')
-  if (!job || job.status_token_hash !== (await sha256Hex(statusToken))) {
+  // Same answer for "no such job" and "wrong token": nothing to probe.
+  if (!job || !timingSafeEqual(job.status_token_hash, await sha256Hex(statusToken))) {
     return errorResponse(404, 'Job not found')
   }
   if (job.status !== 'uploading') return json(200, { status: job.status })
 
+  const ctx = { job_id: jobId, shop_id: job.shop_id }
   const reject = async (reason: string, status = 422) => {
     await admin.storage.from('jobs').remove([job.storage_path])
     await admin
       .from('print_jobs')
       .update({ status: 'rejected', reject_reason: reason, file_deleted_at: new Date().toISOString() })
       .eq('id', jobId)
+      .eq('status', 'uploading')
+    log.info('job.rejected', { ...ctx, reason })
     return errorResponse(status, reason)
   }
 
@@ -43,24 +49,29 @@ serve(async req => {
 
   if (file.size > MAX_UPLOAD_BYTES) return reject('File is too large')
   const bytes = new Uint8Array(await file.arrayBuffer())
-  if (!isPdfMagic(bytes)) return reject('File is not a valid PDF')
 
-  let pageCount: number
+  const scan = scanPdf(bytes)
+  if (!scan.ok) return reject(scan.error ?? 'File is not a valid PDF')
+
+  let sizes: { width: number; height: number }[]
   try {
-    const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false })
-    pageCount = pdf.getPageCount()
+    const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false })
+    sizes = pdf.getPages().map(p => p.getSize())
   } catch {
     return reject('PDF could not be read (damaged or unsupported)')
   }
-  if (pageCount < 1) return reject('PDF has no pages')
-  if (pageCount > MAX_PAGES) return reject(`PDF has more than ${MAX_PAGES} pages`)
+  const pages = checkPages(sizes)
+  if (!pages.ok) return reject(pages.error)
 
-  const { error: updErr } = await admin
+  const { data: updated, error: updErr } = await admin
     .from('print_jobs')
-    .update({ status: 'pending', page_count: pageCount, size_bytes: bytes.length })
+    .update({ status: 'pending', page_count: sizes.length, size_bytes: bytes.length })
     .eq('id', jobId)
     .eq('status', 'uploading')
+    .select('id')
   if (updErr) return errorResponse(500, 'Could not submit job')
+  if (!updated?.length) return json(200, { status: 'pending' }) // a concurrent call already submitted it
 
-  return json(200, { status: 'pending', pageCount })
+  log.info('job.submitted', { ...ctx, pages: sizes.length, size_bytes: bytes.length, pdf: scan.version, flags: scan.flags })
+  return json(200, { status: 'pending', pageCount: sizes.length })
 })

@@ -21,6 +21,8 @@ PrintMonk is an open-source print counter for print shops, cyber cafés and Comm
 - [Phase 1: rebrand to PrintMonk](product/PHASE-1-REBRAND.md)
 - [Phase 2: website and customer portal redesign](product/PHASE-2-WEBSITE.md)
 - [Phase 3: PrintMonk Desk UX and print reliability](product/PHASE-3-DESKTOP.md)
+- [Phase 4: security, billing and operational hardening](product/PHASE-4-SECURITY.md)
+- [Operations runbook: backup, restore, monitoring, incidents, retention, secrets](operations/RUNBOOK.md)
 
 **Background**
 - [Review of NearbyPrint](nearbyprint-review.md): the earlier open-source project whose security problems led to this design.

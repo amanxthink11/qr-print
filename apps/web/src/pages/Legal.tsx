@@ -106,8 +106,21 @@ const pages: Record<LegalPage, { title: string; body: ReactNode }> = {
         </ul>
         <h2>How long we keep it</h2>
         <ul>
-          <li>Uploaded documents are deleted automatically after printing or rejection, and at most 24 hours after upload.</li>
+          <li>
+            Uploaded documents are deleted automatically after printing or rejection (normally within about 10
+            minutes), unfinished uploads after an hour, and everything else about 24 hours after upload. Deletion runs
+            automatically every 10 minutes.
+          </li>
           <li>Job details (customer name, file name, options) are deleted after 30 days.</li>
+          <li>
+            Subscription records (payment and subscription ids, amounts, dates; no card, bank, e-mail or phone details)
+            are kept as long as needed for accounting and tax purposes.
+          </li>
+          <li>
+            Server logs contain no document contents, customer names or IP addresses and are kept by our hosting
+            providers for a limited period. Database backups made by our database provider can contain job details for a
+            limited period after deletion; documents themselves are not part of database backups.
+          </li>
           <li>Shop account data is kept while the account exists and deleted on request.</li>
         </ul>
         <h2>Who can see it</h2>

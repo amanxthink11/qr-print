@@ -28,3 +28,6 @@ Thumbs.db
 
 # Business notes, not for the public repo
 .private/
+
+# Database dumps (contain personal data): never commit
+backup/

@@ -43,3 +43,7 @@ verify_jwt = false
 # Protected by the x-cleanup-secret header (see cron.sql.example).
 [functions.cleanup]
 verify_jwt = false
+
+# For external uptime monitors; protected by the x-ops-secret header.
+[functions.ops-health]
+verify_jwt = false

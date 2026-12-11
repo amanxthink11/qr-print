@@ -48,8 +48,8 @@ const en = {
   language: 'हिंदी',
   amount: 'Amount',
   payUpi: 'Pay with UPI',
-  payDirect: 'Paid directly to',
-  payShow: 'Show the payment confirmation at the counter.',
+  payDirect: 'Payment goes directly to',
+  payShow: 'PrintMonk does not see or confirm UPI payments. Show the confirmation in your UPI app at the counter.',
 }
 
 type Dict = typeof en
@@ -101,8 +101,8 @@ const hi: Dict = {
   language: 'English',
   amount: 'राशि',
   payUpi: 'UPI से भुगतान करें',
-  payDirect: 'भुगतान सीधे',
-  payShow: 'काउंटर पर भुगतान की पुष्टि दिखाएँ।',
+  payDirect: 'भुगतान सीधे इन्हें जाता है:',
+  payShow: 'PrintMonk UPI भुगतान न देखता है, न उसकी पुष्टि करता है। काउंटर पर अपने UPI ऐप में भुगतान की पुष्टि दिखाएँ।',
 }
 
 export const dicts = { en, hi }

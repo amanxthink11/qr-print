@@ -17,9 +17,14 @@ select cron.schedule(
                  'Content-Type', 'application/json',
                  'x-cleanup-secret', '<CLEANUP_SECRET>'
                ),
-    body    := '{}'::jsonb
+    body    := '{}'::jsonb,
+    -- pg_net's default is 5 s; a cold-started function can take longer, and a
+    -- timed-out call still shows as 'succeeded' in cron.job_run_details.
+    timeout_milliseconds := 60000
   );
   $$
 );
 
--- To remove: select cron.unschedule('qrprint-cleanup');
+-- Running cron.schedule again with the same name replaces the job (Phase 4:
+-- adds the 60 s timeout). To remove: select cron.unschedule('qrprint-cleanup');
+-- Real run results: public.cleanup_runs and ops_health(), not cron.job_run_details.

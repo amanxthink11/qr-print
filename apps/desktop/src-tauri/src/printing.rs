@@ -466,16 +466,40 @@ fn temp_dir() -> PathBuf {
 /// Temp file that deletes itself.
 struct TempPdf(PathBuf);
 
+/// Unpredictable file-name component (std's per-process random SipHash keys).
+fn random_suffix() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+    h.write_u128(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos());
+    h.finish()
+}
+
 impl TempPdf {
     fn write(bytes: &[u8]) -> Result<Self, String> {
+        Self::write_in(&temp_dir(), bytes)
+    }
+
+    /// Writes into the per-user temp folder. `create_new` never opens an
+    /// existing file or link planted at that path, and the name cannot be
+    /// predicted; on any write error the partial file is removed.
+    fn write_in(dir: &Path, bytes: &[u8]) -> Result<Self, String> {
+        use std::io::Write;
         static COUNTER: AtomicU64 = AtomicU64::new(0);
-        let dir = temp_dir();
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
-        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let path = dir.join(format!("job-{}-{nanos}-{n}.pdf", std::process::id()));
-        std::fs::write(&path, bytes).map_err(|e| format!("could not write temp file: {e}"))?;
-        Ok(TempPdf(path))
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        for _ in 0..5 {
+            let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let path = dir.join(format!("job-{}-{n}-{:016x}.pdf", std::process::id(), random_suffix()));
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(mut f) => {
+                    let guard = TempPdf(path);
+                    f.write_all(bytes).and_then(|_| f.sync_all()).map_err(|e| format!("could not write temp file: {e}"))?;
+                    return Ok(guard);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("could not create temp file: {e}")),
+            }
+        }
+        Err("could not create a unique temp file".into())
     }
 }
 
@@ -492,6 +516,10 @@ pub fn sweep_dir(dir: &Path, max_age: Duration) -> usize {
     let mut removed = 0;
     for entry in entries.flatten() {
         let path = entry.path();
+        // Only plain files we created: never follow or delete through links.
+        if !entry.file_type().is_ok_and(|t| t.is_file()) {
+            continue;
+        }
         let is_job = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
             && path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("job-"));
         if !is_job {
@@ -967,6 +995,34 @@ mod tests {
             t.0.clone()
         };
         assert!(!p.exists());
+    }
+
+    #[test]
+    fn temp_files_get_unique_unpredictable_names_and_never_reuse_a_path() {
+        let dir = std::env::temp_dir().join(format!("pm-unique-test-{}", std::process::id()));
+        let a = TempPdf::write_in(&dir, b"%PDF-a").unwrap();
+        let b = TempPdf::write_in(&dir, b"%PDF-b").unwrap();
+        assert_ne!(a.0, b.0);
+        let name = a.0.file_name().unwrap().to_str().unwrap().to_string();
+        assert!(name.starts_with("job-") && name.ends_with(".pdf"));
+        // A planted file is never opened or overwritten (create_new).
+        let planted = dir.join("job-planted.pdf");
+        std::fs::write(&planted, b"attacker").unwrap();
+        assert!(std::fs::OpenOptions::new().write(true).create_new(true).open(&planted).is_err());
+        assert_eq!(std::fs::read(&planted).unwrap(), b"attacker");
+        drop((a, b));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sweep_skips_directories_named_like_jobs() {
+        let dir = std::env::temp_dir().join(format!("pm-sweep-dir-test-{}", std::process::id()));
+        let fake = dir.join("job-dir.pdf");
+        std::fs::create_dir_all(fake.join("inner")).unwrap();
+        std::fs::write(fake.join("inner").join("keep.txt"), b"x").unwrap();
+        assert_eq!(sweep_dir(&dir, Duration::ZERO), 0);
+        assert!(fake.join("inner").join("keep.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

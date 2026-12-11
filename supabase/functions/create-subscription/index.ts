@@ -15,7 +15,7 @@ const PLANS: Record<string, { id: string; totalCount: number }> = {
   yearly: { id: Deno.env.get('RAZORPAY_PLAN_YEARLY') ?? '', totalCount: 10 },
 }
 
-serve(async req => {
+serve('create-subscription', async (req, log) => {
   const body = await readJson(req)
   const interval = body?.interval
   if (interval !== 'monthly' && interval !== 'yearly') return errorResponse(400, 'Choose monthly or yearly')
@@ -54,7 +54,7 @@ serve(async req => {
     }),
   })
   if (!res.ok) {
-    console.error('razorpay create subscription failed', res.status, await res.text())
+    await log.alert('razorpay_create_failed', 'Razorpay subscription creation failed', { http_status: res.status, shop_id: shop.id })
     return errorResponse(502, 'Payment provider error. Please try again.')
   }
   const sub = (await res.json()) as { id: string; short_url: string }
@@ -65,5 +65,6 @@ serve(async req => {
     .eq('id', shop.id)
   if (updErr) return errorResponse(500, 'Could not save subscription')
 
+  log.info('subscription.created', { shop_id: shop.id, subscription_id: sub.id, interval })
   return json(200, { url: sub.short_url })
 })
