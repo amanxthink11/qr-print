@@ -149,6 +149,41 @@ export function priceFor(
   return pages * opts.copies * rate
 }
 
+// ---------------------------------------------------------------------------
+// Plans. Keep limits in sync with public.plan_monthly_limit() in the
+// plans migration. Prices are what the hosted service charges (in paise).
+// ---------------------------------------------------------------------------
+export type Plan = 'free' | 'pro'
+
+export const PLAN_LIMITS: Record<Plan, number> = { free: 100, pro: 10000 }
+
+export const PRO_PRICE_PAISE = { monthly: 19900, yearly: 149900 } as const
+
+/** UPI VPA (virtual payment address) check: handle@bank, as accepted by UPI apps. */
+const UPI_VPA_RE = /^[A-Za-z0-9._-]{1,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/
+
+export function isValidUpiVpa(v: unknown): v is string {
+  return typeof v === 'string' && UPI_VPA_RE.test(v)
+}
+
+/**
+ * upi://pay deep link (NPCI "UPI linking specification"): opens the
+ * customer's UPI app with payee and amount filled in. Money goes straight
+ * from customer to shop; QR Print never handles it.
+ */
+export function upiPayLink(opts: { vpa: string; name: string; amountPaise: number; note: string }): string {
+  if (!isValidUpiVpa(opts.vpa)) throw new Error('Invalid UPI ID')
+  if (!Number.isInteger(opts.amountPaise) || opts.amountPaise <= 0) throw new Error('Invalid amount')
+  const params = new URLSearchParams({
+    pa: opts.vpa,
+    pn: opts.name.replace(UNSAFE_CHARS_RE, '').slice(0, 50),
+    am: (opts.amountPaise / 100).toFixed(2),
+    cu: 'INR',
+    tn: opts.note.replace(UNSAFE_CHARS_RE, '').slice(0, 50),
+  })
+  return `upi://pay?${params.toString().replace(/\+/g, '%20')}`
+}
+
 export function formatMoney(paise: number, currency = 'INR', locale = 'en-IN'): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(paise / 100)
 }

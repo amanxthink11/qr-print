@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import JobCard from './JobCard'
+import PlanCard from './PlanCard'
 import QrCard from './QrCard'
 import SettingsPanel from './SettingsPanel'
 import { useHeartbeat } from '../lib/useHeartbeat'
@@ -115,6 +116,7 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
         </main>
 
         <aside className="side">
+          <PlanCard />
           <QrCard shop={shop} settings={settings} />
           <SettingsPanel shop={shop} onShopChange={onShopChange} settings={settings} updateSettings={updateSettings} />
         </aside>

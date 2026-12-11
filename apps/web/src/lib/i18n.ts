@@ -45,6 +45,10 @@ const en = {
   sendAnother: 'Send another document',
   jobNotFound: 'This print job could not be found. The link may be incomplete or the job has expired.',
   language: 'हिंदी',
+  amount: 'Amount',
+  payUpi: 'Pay with UPI',
+  payDirect: 'Paid directly to',
+  payShow: 'Show the payment confirmation at the counter.',
 }
 
 type Dict = typeof en
@@ -94,6 +98,10 @@ const hi: Dict = {
   sendAnother: 'दूसरा डॉक्यूमेंट भेजें',
   jobNotFound: 'यह प्रिंट जॉब नहीं मिला। लिंक अधूरा हो सकता है या जॉब की समय-सीमा खत्म हो गई है।',
   language: 'English',
+  amount: 'राशि',
+  payUpi: 'UPI से भुगतान करें',
+  payDirect: 'भुगतान सीधे',
+  payShow: 'काउंटर पर भुगतान की पुष्टि दिखाएँ।',
 }
 
 const dicts = { en, hi }

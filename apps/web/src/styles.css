@@ -371,3 +371,183 @@ select {
   outline: 2px solid var(--info);
   outline-offset: 2px;
 }
+
+.pay-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: #15803d;
+}
+
+
+/* ---- Landing, pricing, legal ---- */
+.shell.wide {
+  max-width: 1040px;
+}
+
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  padding-bottom: 24px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+  max-width: 720px;
+}
+
+.hero h1 {
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.lead {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.link-btn.primary {
+  color: var(--accent-text);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--text);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.features h3,
+.plan h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.features p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.section-title {
+  font-size: 1.4rem;
+  margin-bottom: 16px;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan.featured {
+  border: 2px solid var(--text);
+}
+
+.price {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.ticks {
+  margin: 8px 0;
+  padding-left: 18px;
+  line-height: 1.7;
+  font-size: 0.92rem;
+}
+
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.faq p {
+  margin: 8px 0 0;
+}
+
+.legal {
+  max-width: 720px;
+  line-height: 1.6;
+  padding-bottom: 24px;
+}
+
+.legal h2 {
+  margin: 12px 0 0;
+  font-size: 1.1rem;
+}
+
+.legal p,
+.legal ul {
+  margin: 0;
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+  margin-top: 32px;
+  padding: 18px 0 8px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.9rem;
+}

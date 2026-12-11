@@ -19,6 +19,7 @@ export interface PublicShop {
   is_live: boolean
   price_bw_paise: number | null
   price_color_paise: number | null
+  upi_enabled: boolean
 }
 
 export interface PublicJob {
@@ -33,6 +34,10 @@ export interface PublicJob {
   created_at: string
   shop_id: string
   shop_name: string
+  price_bw_paise: number | null
+  price_color_paise: number | null
+  upi_vpa: string | null
+  upi_name: string | null
 }
 
 export async function getShop(shopId: string): Promise<PublicShop | null> {

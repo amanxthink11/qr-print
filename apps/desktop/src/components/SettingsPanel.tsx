@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isValidUpiVpa } from '@rules'
 import { backendStatus, listPrinters, type BackendStatus, type PrinterInfo } from '../lib/printing'
 import type { LocalSettings } from '../lib/settings'
 import { supabase, type Shop } from '../lib/supabase'
@@ -10,7 +11,56 @@ interface Props {
   updateSettings: (patch: Partial<LocalSettings>) => void
 }
 
-const toRupees = (paise: number | null) => (paise === null ? '' : String(paise / 100))
+function UpiSettings({ shop, onShopChange }: { shop: Shop; onShopChange: (shop: Shop) => void }) {
+  const [vpa, setVpa] = useState(shop.upi_vpa ?? '')
+  const [name, setName] = useState(shop.upi_name ?? '')
+  const [msg, setMsg] = useState<string | null>(null)
+
+  async function save() {
+    const cleanVpa = vpa.trim()
+    if (cleanVpa && !isValidUpiVpa(cleanVpa)) {
+      setMsg('That does not look like a UPI ID (example: shopname@okaxis).')
+      return
+    }
+    const { data, error } = await supabase
+      .from('shops')
+      .update({ upi_vpa: cleanVpa || null, upi_name: name.trim() || null })
+      .eq('id', shop.id)
+      .select('*')
+      .single()
+    if (error) setMsg(error.message)
+    else {
+      onShopChange(data as Shop)
+      setMsg('Saved.')
+    }
+  }
+
+  return (
+    <div className="stack-sm">
+      <span className="label">UPI payments (Pro)</span>
+      <span className="muted small">
+        Customers get a "Pay with UPI" button with the amount filled in. Money goes straight to your account: QR Print
+        takes no commission.
+      </span>
+      <label className="field">
+        <span className="small">Your UPI ID</span>
+        <input value={vpa} onChange={e => setVpa(e.target.value)} placeholder="shopname@okaxis" />
+      </label>
+      <label className="field">
+        <span className="small">Name shown in the UPI app</span>
+        <input value={name} onChange={e => setName(e.target.value)} placeholder={shop.name} maxLength={60} />
+      </label>
+      <div className="row">
+        <button className="secondary" onClick={() => void save()}>
+          Save UPI details
+        </button>
+        {msg && <span className="muted small">{msg}</span>}
+      </div>
+    </div>
+  )
+}
+
+const toRupees =(paise: number | null) => (paise === null ? '' : String(paise / 100))
 const toPaise = (rupees: string): number | null => {
   const v = rupees.trim()
   if (!v) return null
@@ -109,6 +159,8 @@ export default function SettingsPanel({ shop, onShopChange, settings, updateSett
           {saveMsg && <span className="muted small">{saveMsg}</span>}
         </div>
       </div>
+
+      <UpiSettings shop={shop} onShopChange={onShopChange} />
 
       {backend?.ready && <p className="muted small">Printing with {backend.backend}: {backend.detail}</p>}
     </section>

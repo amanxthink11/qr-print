@@ -43,6 +43,9 @@ async fn print_pdf(request: Request<'_>) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Opens checkout / download links in the default browser. Which URLs
+        // may be opened is restricted in capabilities/default.json.
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             list_printers,
             printing_backend_status,

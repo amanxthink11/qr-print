@@ -32,6 +32,14 @@ verify_jwt = false
 [functions.submit-job]
 verify_jwt = false
 
+# Verifies the shop owner's JWT itself (publishable keys are not JWTs).
+[functions.create-subscription]
+verify_jwt = false
+
+# Called by Razorpay; protected by the HMAC signature.
+[functions.billing-webhook]
+verify_jwt = false
+
 # Protected by the x-cleanup-secret header (see cron.sql.example).
 [functions.cleanup]
 verify_jwt = false

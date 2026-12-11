@@ -22,6 +22,18 @@ export interface Shop {
   price_color_paise: number | null
   last_seen_at: string | null
   created_at: string
+  plan: 'free' | 'pro'
+  plan_expires_at: string | null
+  upi_vpa: string | null
+  upi_name: string | null
+}
+
+export interface ShopBilling {
+  shop_id: string
+  plan: 'free' | 'pro'
+  plan_expires_at: string | null
+  jobs_this_month: number
+  monthly_limit: number
 }
 
 export interface Job {

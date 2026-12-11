@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TERMINAL_STATUSES } from '@rules'
+import { formatMoney, priceFor, TERMINAL_STATUSES, upiPayLink } from '@rules'
 import { navigate } from '../lib/router'
 import { getJobStatus, type PublicJob } from '../lib/api'
 import type { T, TKey } from '../lib/i18n'
@@ -39,6 +39,24 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
   if (job === undefined) return <p className="muted">…</p>
   if (job === null) return <div className="notice error">{t('jobNotFound')}</div>
 
+  const price =
+    job.page_count !== null
+      ? priceFor(job.page_count, job, { bw: job.price_bw_paise, color: job.price_color_paise })
+      : null
+  let payLink: string | null = null
+  if (job.upi_vpa && price !== null && price > 0) {
+    try {
+      payLink = upiPayLink({
+        vpa: job.upi_vpa,
+        name: job.upi_name ?? job.shop_name,
+        amountPaise: price,
+        note: `Print ${jobId.slice(0, 8)}`,
+      })
+    } catch {
+      payLink = null
+    }
+  }
+
   const tone =
     job.status === 'printed' ? 'ok' : job.status === 'rejected' || job.status === 'expired' ? 'error' : 'info'
 
@@ -68,8 +86,27 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
           <dd>
             {job.paper} · {job.color ? t('color') : t('bw')} · {job.duplex ? t('double') : t('single')}
           </dd>
+          {price !== null && (
+            <>
+              <dt>{t('amount')}</dt>
+              <dd>
+                <strong>{formatMoney(price)}</strong>
+              </dd>
+            </>
+          )}
         </dl>
       </div>
+
+      {payLink && job.status !== 'rejected' && job.status !== 'expired' && (
+        <div className="stack-sm">
+          <a className="primary big pay-button" href={payLink}>
+            {t('payUpi')} {formatMoney(price!)}
+          </a>
+          <p className="muted small center">
+            {t('payDirect')} {job.upi_name}. {t('payShow')}
+          </p>
+        </div>
+      )}
 
       <button type="button" className="secondary big" onClick={() => navigate(`/s/${job.shop_id}`)}>
         {t('sendAnother')}

@@ -4,14 +4,11 @@
 // and moves the job from 'uploading' to 'pending' so the shop sees it.
 import { PDFDocument } from 'npm:pdf-lib@1.17.1'
 import { isPdfMagic, MAX_PAGES, MAX_UPLOAD_BYTES } from '../_shared/jobRules.ts'
-import { adminClient, errorResponse, json, preflight, readJson, sha256Hex } from '../_shared/http.ts'
+import { adminClient, errorResponse, json, readJson, serve, sha256Hex } from '../_shared/http.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-Deno.serve(async req => {
-  const early = preflight(req)
-  if (early) return early
-
+serve(async req => {
   const body = await readJson(req)
   if (!body) return errorResponse(400, 'Invalid JSON body')
   const { jobId, statusToken } = body
