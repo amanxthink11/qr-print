@@ -12,9 +12,11 @@ const contactBlock = (
     <li>
       <strong>{site.legalName}</strong>
     </li>
-    <li>{site.address}</li>
-    <li>Email: {site.email}</li>
-    <li>Phone: {site.phone}</li>
+    {site.address && <li>{site.address}</li>}
+    <li>
+      Email: <a href={`mailto:${site.email}`}>{site.email}</a>
+    </li>
+    {site.phone && <li>Phone: {site.phone}</li>}
   </ul>
 )
 
@@ -74,7 +76,7 @@ const pages: Record<LegalPage, { title: string; body: ReactNode }> = {
           days' notice, refunding any unused prepaid period.
         </p>
         <h2>Governing law</h2>
-        <p>These terms are governed by the laws of India. Courts at the location of our registered address have jurisdiction.</p>
+        <p>These terms are governed by the laws of India. Courts in India have exclusive jurisdiction.</p>
       </>
     ),
   },
@@ -120,9 +122,11 @@ const pages: Record<LegalPage, { title: string; body: ReactNode }> = {
         </p>
         <h2>Grievance officer</h2>
         <ul className="plain-list">
-          <li>{site.grievanceOfficer}</li>
-          <li>Email: {site.email}</li>
-          <li>{site.address}</li>
+          <li>{site.grievanceOfficer ?? `Grievance Officer, ${site.legalName}`}</li>
+          <li>
+            Email: <a href={`mailto:${site.email}`}>{site.email}</a>
+          </li>
+          {site.address && <li>{site.address}</li>}
         </ul>
       </>
     ),
