@@ -104,11 +104,12 @@ describe('portal routes (printed on posters and shared with customers)', () => {
     expect(parseRoute(path, `#${hash}`)).toEqual({ page: 'job', jobId, token })
   })
 
-  it('keeps legal pages and falls back to home', () => {
+  it('keeps legal pages; invalid customer links are not treated as shops or jobs', () => {
     expect(parseRoute('/privacy', '')).toEqual({ page: 'legal', doc: 'privacy' })
     expect(parseRoute('/', '')).toEqual({ page: 'home' })
-    expect(parseRoute('/s/ab', '')).toEqual({ page: 'home' })
-    expect(parseRoute('/j/not-a-uuid', '#x')).toEqual({ page: 'home' })
+    // Phase 2: unknown paths show a not-found page instead of the home page.
+    expect(parseRoute('/s/ab', '')).toEqual({ page: 'not-found' })
+    expect(parseRoute('/j/not-a-uuid', '#x')).toEqual({ page: 'not-found' })
   })
 })
 

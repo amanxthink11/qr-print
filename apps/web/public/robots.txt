@@ -1,0 +1,7 @@
+# Customer upload and status pages carry private links: never index them.
+User-agent: *
+Disallow: /s/
+Disallow: /j/
+Allow: /
+
+Sitemap: https://qr-print-omega.vercel.app/sitemap.xml
