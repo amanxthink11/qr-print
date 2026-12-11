@@ -1,0 +1,75 @@
+# Builds the customer portal and publishes the static files to the
+# `deploy-web` branch. Hostinger's Git auto-deploy watches that branch and
+# copies it into the website on every push (static sites are deployed as-is,
+# so the build has to happen here).
+#
+# Repository variables (Settings -> Secrets and variables -> Actions -> Variables):
+#   VITE_SUPABASE_URL       https://<ref>.supabase.co
+#   VITE_SUPABASE_ANON_KEY  the project's anon / publishable key (public by design)
+name: Deploy portal
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - apps/web/**
+      - supabase/functions/_shared/jobRules.ts
+      - package-lock.json
+      - .github/workflows/deploy-web.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration
+        id: cfg
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::warning::VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY repository variables are not set; skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          npm ci
+          npm test
+          npm run build -w apps/web
+          test -f apps/web/dist/index.html
+          test -f apps/web/dist/.htaccess
+
+      - name: Publish to deploy-web branch
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          cd apps/web/dist
+          git init -q -b deploy-web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy portal from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" deploy-web

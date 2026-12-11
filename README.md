@@ -68,6 +68,10 @@ npm run dev:desktop                 # shop app (Tauri window)
 
 ## Deploying
 
+**Hostinger + GitHub (recommended):** push to `master`, and GitHub Actions deploys the portal to Hostinger and the backend to Supabase Cloud. The one-time setup is described in [docs/deploy-hostinger.md](docs/deploy-hostinger.md).
+
+**Manual deploy to any static host:**
+
 1. Create a Supabase project, then link it and push the schema and functions:
    ```powershell
    supabase link --project-ref <ref>
