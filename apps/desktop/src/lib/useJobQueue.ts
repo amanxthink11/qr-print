@@ -1,46 +1,110 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  canAutoPrint,
+  Journal,
+  needsStatusSync,
+  runPrint,
+  viewOf,
+  type FlowDeps,
+  type FlowResult,
+  type JobView,
+  type PrintRequestOptions,
+} from './printFlow'
 import { printPdf } from './printing'
 import { printerFor, type LocalSettings } from './settings'
 import { supabase, type Job } from './supabase'
 
-const VISIBLE_HOURS = 12
+const VISIBLE_HOURS = 24
+
+export interface JobMessage {
+  tone: 'ok' | 'warn' | 'error' | 'info'
+  text: string
+}
+
+export interface PrintOverrides {
+  copies?: number
+  color?: boolean
+  duplex?: boolean
+  paper?: Job['paper']
+  orientation?: Job['orientation']
+  printer?: string
+  force?: boolean
+}
 
 export interface QueueApi {
   jobs: Job[]
+  views: Record<string, JobView>
   loading: boolean
   error: string | null
   busy: ReadonlySet<string>
-  jobErrors: Readonly<Record<string, string>>
-  print: (job: Job) => Promise<void>
+  messages: Readonly<Record<string, JobMessage>>
+  lastResult: { jobId: string; text: string } | null
+  print: (job: Job, o?: PrintOverrides) => Promise<void>
+  /** Retry after an uncertain failure: the caller must have confirmed "may print twice". */
+  retryUncertain: (job: Job, o?: PrintOverrides) => Promise<void>
+  reprint: (job: Job, o?: PrintOverrides) => Promise<void>
+  /** A person confirms the paper came out: marks printed and deletes the file now. */
+  confirmPrinted: (job: Job) => Promise<void>
   reject: (job: Job, reason: string) => Promise<void>
+  /** Put a job claimed by a crashed/other PC back in the queue. */
   requeue: (job: Job) => Promise<void>
   refresh: () => Promise<void>
 }
 
 async function removeFile(job: Job) {
-  // Best effort: the cleanup function deletes anything left behind.
+  // Best effort: the cleanup function removes anything left behind.
   await supabase.storage.from('jobs').remove([job.storage_path]).catch(() => {})
 }
 
+function describe(r: FlowResult): JobMessage {
+  switch (r.result) {
+    case 'taken':
+      return { tone: 'info', text: 'Another PC is already printing this job.' }
+    case 'sent': {
+      const warn = r.outcome.warnings.length ? ` Printer warning: ${r.outcome.warnings.join(', ')}.` : ''
+      const sync = r.statusSynced ? '' : ' (status will update when the connection is back)'
+      return {
+        tone: r.outcome.warnings.length ? 'warn' : 'ok',
+        text: `${r.outcome.detail}${warn} Check that the pages came out, then press "Confirm printed".${sync}`,
+      }
+    }
+    case 'queued':
+      return { tone: 'warn', text: r.outcome.detail }
+    case 'failed':
+      return {
+        tone: r.failure.kind === 'definite' ? 'error' : 'warn',
+        text: r.failure.kind === 'definite' ? `${r.failure.message} Nothing was printed; it is safe to try again.` : r.failure.message,
+      }
+  }
+}
+
 /**
- * The shop's live queue: initial load + Realtime + a slow safety refresh.
- * All side effects (printing) happen in effects/handlers, never inside
- * state updaters, so a job can't be printed twice by a re-render.
+ * The shop's live queue: Realtime + periodic refresh, honest print outcomes,
+ * crash recovery and duplicate protection (see printFlow.ts for the rules).
  */
 export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: () => void): QueueApi {
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Set<string>>(new Set())
-  const [jobErrors, setJobErrors] = useState<Record<string, string>>({})
+  const [messages, setMessages] = useState<Record<string, JobMessage>>({})
+  const [lastResult, setLastResult] = useState<{ jobId: string; text: string } | null>(null)
+  const [journalVersion, setJournalVersion] = useState(0)
 
+  const journal = useMemo(() => new Journal(window.localStorage), [])
   const inFlight = useRef(new Set<string>())
-  const autoTried = useRef(new Set<string>())
   const knownIds = useRef<Set<string> | null>(null)
+  const recovered = useRef(false)
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const onNewJobRef = useRef(onNewJob)
   onNewJobRef.current = onNewJob
+
+  // Crash recovery runs once, before anything can auto-print.
+  if (!recovered.current) {
+    recovered.current = true
+    journal.recoverInterrupted()
+  }
 
   const refresh = useCallback(async () => {
     const since = new Date(Date.now() - VISIBLE_HOURS * 3600_000).toISOString()
@@ -51,7 +115,7 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
       .in('status', ['pending', 'printing', 'printed', 'rejected'])
       .gte('created_at', since)
       .order('created_at', { ascending: false })
-      .limit(200)
+      .limit(300)
     setLoading(false)
     if (error) {
       setError(error.message)
@@ -59,15 +123,11 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
     }
     setError(null)
     const rows = (data ?? []) as Job[]
-    if (knownIds.current) {
-      const fresh = rows.some(j => j.status === 'pending' && !knownIds.current!.has(j.id))
-      if (fresh) onNewJobRef.current()
-    }
+    if (knownIds.current && rows.some(j => j.status === 'pending' && !knownIds.current!.has(j.id))) onNewJobRef.current()
     knownIds.current = new Set(rows.map(j => j.id))
     setJobs(rows)
   }, [shopId])
 
-  // Realtime pushes + periodic and on-focus refresh as a safety net.
   useEffect(() => {
     void refresh()
     let debounce: ReturnType<typeof setTimeout> | undefined
@@ -83,14 +143,46 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
       })
     const timer = setInterval(() => void refresh(), 60_000)
     window.addEventListener('focus', schedule)
+    window.addEventListener('online', schedule)
     return () => {
       clearTimeout(debounce)
       clearInterval(timer)
       window.removeEventListener('focus', schedule)
+      window.removeEventListener('online', schedule)
       void supabase.removeChannel(channel)
     }
   }, [shopId, refresh])
 
+  const deps: FlowDeps = useMemo(
+    () => ({
+      journal,
+      claim: async id => {
+        const { data, error } = await supabase.from('print_jobs').update({ status: 'printing' }).eq('id', id).eq('status', 'pending').select('id')
+        if (error) throw new Error(error.message)
+        return (data?.length ?? 0) > 0
+      },
+      setStatus: async (id, from, to) => {
+        const { data, error } = await supabase.from('print_jobs').update({ status: to }).eq('id', id).eq('status', from).select('id')
+        if (error) throw new Error(error.message)
+        return (data?.length ?? 0) > 0
+      },
+      download: async job => {
+        const { data, error } = await supabase.storage.from('jobs').download((job as Job).storage_path)
+        if (error || !data) throw new Error('the file is no longer available')
+        return new Uint8Array(await data.arrayBuffer())
+      },
+      print: (pdf, req) => printPdf(pdf, req),
+    }),
+    [journal],
+  )
+
+  const setMsg = (id: string, m: JobMessage | null) =>
+    setMessages(prev => {
+      const next = { ...prev }
+      if (m) next[id] = m
+      else delete next[id]
+      return next
+    })
   const setJobBusy = (id: string, on: boolean) =>
     setBusy(prev => {
       const next = new Set(prev)
@@ -99,62 +191,59 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
       return next
     })
 
-  const setJobError = (id: string, msg: string | null) =>
-    setJobErrors(prev => {
-      const next = { ...prev }
-      if (msg) next[id] = msg
-      else delete next[id]
-      return next
-    })
-
-  const print = useCallback(
-    async (job: Job) => {
+  const run = useCallback(
+    async (job: Job, mode: 'new' | 'retryClaimed' | 'reprint', o: PrintOverrides = {}) => {
       if (inFlight.current.has(job.id)) return
       inFlight.current.add(job.id)
       setJobBusy(job.id, true)
-      setJobError(job.id, null)
+      setMsg(job.id, { tone: 'info', text: 'Checking the printer and sending…' })
+      const options: PrintRequestOptions = {
+        printer: o.printer ?? printerFor(settingsRef.current, o.color ?? job.color),
+        copies: o.copies ?? job.copies,
+        color: o.color ?? job.color,
+        duplex: o.duplex ?? job.duplex,
+        paper: o.paper ?? job.paper,
+        orientation: o.orientation ?? job.orientation,
+        force: o.force,
+      }
       try {
-        // Claim: only succeeds if the job is still pending, so two PCs of the
-        // same shop can never print the same job.
-        const { data: claimed, error: claimErr } = await supabase
-          .from('print_jobs')
-          .update({ status: 'printing' })
-          .eq('id', job.id)
-          .eq('status', 'pending')
-          .select('id')
-        if (claimErr) throw new Error(claimErr.message)
-        if (!claimed || claimed.length === 0) return
-
-        try {
-          const { data: blob, error: dlErr } = await supabase.storage.from('jobs').download(job.storage_path)
-          if (dlErr || !blob) throw new Error('Could not download the document (it may have expired)')
-          const bytes = new Uint8Array(await blob.arrayBuffer())
-          await printPdf(bytes, {
-            printer: printerFor(settingsRef.current, job.color),
-            copies: job.copies,
-            color: job.color,
-            duplex: job.duplex,
-            paper: job.paper,
-            orientation: job.orientation,
-            jobName: `${job.customer_name} - ${job.file_name}`,
-          })
-        } catch (e) {
-          // Put it back in the queue so it can be retried.
-          await supabase.from('print_jobs').update({ status: 'pending' }).eq('id', job.id).eq('status', 'printing')
-          throw e
-        }
-
-        await supabase.from('print_jobs').update({ status: 'printed' }).eq('id', job.id)
-        await removeFile(job)
-      } catch (e) {
-        setJobError(job.id, e instanceof Error ? e.message : String(e))
+        const result = await runPrint(deps, job, options, mode)
+        const m = describe(result)
+        setMsg(job.id, m)
+        setLastResult({ jobId: job.id, text: `${job.customer_name}: ${m.text}` })
       } finally {
         inFlight.current.delete(job.id)
         setJobBusy(job.id, false)
+        setJournalVersion(v => v + 1)
         void refresh()
       }
     },
-    [refresh],
+    [deps, refresh],
+  )
+
+  const print = useCallback((job: Job, o?: PrintOverrides) => run(job, 'new', o), [run])
+  const retryUncertain = useCallback(
+    (job: Job, o?: PrintOverrides) => run(job, job.status === 'printing' ? 'retryClaimed' : 'new', o),
+    [run],
+  )
+  const reprint = useCallback((job: Job, o?: PrintOverrides) => run(job, 'reprint', o), [run])
+
+  const confirmPrinted = useCallback(
+    async (job: Job) => {
+      if (job.status === 'printing') {
+        const ok = await deps.setStatus(job.id, 'printing', 'printed').catch(() => false)
+        if (!ok) {
+          setMsg(job.id, { tone: 'error', text: 'Could not update the job. Check the connection and try again.' })
+          return
+        }
+      }
+      journal.confirm(job.id)
+      setMsg(job.id, { tone: 'ok', text: 'Confirmed printed. The file has been deleted.' })
+      await removeFile(job)
+      setJournalVersion(v => v + 1)
+      void refresh()
+    },
+    [deps, journal, refresh],
   )
 
   const reject = useCallback(
@@ -164,7 +253,7 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
         .from('print_jobs')
         .update({ status: 'rejected', reject_reason: reason.slice(0, 200) || null })
         .eq('id', job.id)
-      if (error) setJobError(job.id, error.message)
+      if (error) setMsg(job.id, { tone: 'error', text: error.message })
       else await removeFile(job)
       setJobBusy(job.id, false)
       void refresh()
@@ -174,24 +263,42 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
 
   const requeue = useCallback(
     async (job: Job) => {
-      const { error } = await supabase.from('print_jobs').update({ status: 'pending' }).eq('id', job.id).eq('status', 'printing')
-      if (error) setJobError(job.id, error.message)
+      const ok = await deps.setStatus(job.id, 'printing', 'pending').catch(() => false)
+      setMsg(job.id, ok ? { tone: 'info', text: 'Back in the queue. It will not print automatically on this PC.' } : { tone: 'error', text: 'Could not move the job back.' })
       void refresh()
     },
-    [refresh],
+    [deps, refresh],
   )
 
-  // Auto-print: each pending job is tried automatically at most once; a failed
-  // job then waits for the shopkeeper.
+  // Views for the UI (recomputed when jobs, busy state or the journal change).
+  const views = useMemo(() => {
+    const v: Record<string, JobView> = {}
+    for (const j of jobs) v[j.id] = viewOf(j, journal.get(j.id), busy.has(j.id))
+    return v
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, busy, journalVersion, journal])
+
+  // Sync "printed" for jobs that reached the printer while the network was down.
   useEffect(() => {
-    if (!settings.autoPrint) return
-    for (const job of jobs) {
-      if (job.status === 'pending' && !autoTried.current.has(job.id) && !inFlight.current.has(job.id)) {
-        autoTried.current.add(job.id)
-        void print(job)
+    for (const j of jobs) {
+      if (needsStatusSync(j, journal.get(j.id), inFlight.current.has(j.id))) {
+        void deps
+          .setStatus(j.id, 'printing', 'printed')
+          .then(ok => {
+            if (ok) void refresh()
+          })
+          .catch(() => {})
       }
     }
-  }, [jobs, settings.autoPrint, print])
+  }, [jobs, journal, deps, refresh])
 
-  return { jobs, loading, error, busy, jobErrors, print, reject, requeue, refresh }
+  // Auto-print: only jobs never attempted on this PC (no automatic duplicates).
+  useEffect(() => {
+    if (!settings.autoPrint) return
+    for (const j of jobs) {
+      if (canAutoPrint(j, journal.get(j.id), inFlight.current.has(j.id))) void run(j, 'new')
+    }
+  }, [jobs, settings.autoPrint, journal, run])
+
+  return { jobs, views, loading, error, busy, messages, lastResult, print, retryUncertain, reprint, confirmPrinted, reject, requeue, refresh }
 }

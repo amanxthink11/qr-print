@@ -482,3 +482,258 @@ select {
   font-size: 0.85rem;
   margin-bottom: 6px;
 }
+
+/* ==========================================================================
+   Phase 3: job cards, states, printers panel
+   ========================================================================== */
+.stack-xs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pill.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+
+.dot.ok {
+  background: var(--ok-fill);
+}
+
+.dot.warn {
+  background: #f59e0b;
+}
+
+.dot.error {
+  background: var(--error);
+}
+
+.count.warn {
+  background: #fde68a;
+  color: #92400e;
+}
+
+.job {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.job.view-needsAttention,
+.job.view-waitingInQueue {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.job.view-retrySafe {
+  border-color: #fca5a5;
+}
+
+.job.view-printingHere {
+  border-color: var(--info);
+  background: #f8faff;
+}
+
+.job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.job-who {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.state-chip {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.state-chip.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.state-chip.info {
+  color: var(--info);
+  background: var(--info-bg);
+}
+
+.state-chip.warn {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.state-chip.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+ul.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tag-changed {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.adjust summary {
+  cursor: pointer;
+  color: var(--info);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.adjust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+
+.adjust-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.job-msg {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.job-msg.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.job-msg.info {
+  color: var(--info);
+  background: var(--info-bg);
+}
+
+.job-msg.warn {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.job-msg.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+.job-actions {
+  flex-wrap: wrap;
+}
+
+.confirm-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  font-size: 0.9rem;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--info-bg);
+  border-top-color: var(--info);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.empty-title {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.list-title {
+  font-size: 0.95rem;
+  margin: 18px 0 10px;
+}
+
+.printer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.diag-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.diag-list .bad {
+  color: var(--error);
+}
+
+.diag-list .warn {
+  color: #92400e;
+}
+
+.small-btn {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 0.5);
+  outline-offset: 2px;
+}

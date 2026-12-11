@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { buildPosterPdf, qrDataUrl } from '../lib/poster'
+import { STAGE_TEXT, toFailure } from '../lib/printFlow'
 import { printPdf } from '../lib/printing'
 import { printerFor, type LocalSettings } from '../lib/settings'
 import { shopUrl, type Shop } from '../lib/supabase'
@@ -17,7 +18,7 @@ export default function QrCard({ shop, settings }: { shop: Shop; settings: Local
     setMsg('Printing poster…')
     try {
       const pdf = await buildPosterPdf(shop.name, url)
-      await printPdf(pdf, {
+      const out = await printPdf(pdf, {
         printer: printerFor(settings, false),
         copies: 1,
         color: false,
@@ -26,9 +27,9 @@ export default function QrCard({ shop, settings }: { shop: Shop; settings: Local
         orientation: 'portrait',
         jobName: 'QR poster',
       })
-      setMsg('Poster sent to the printer.')
+      setMsg(`Poster: ${STAGE_TEXT[out.stage].toLowerCase()}. Check that it came out.`)
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e))
+      setMsg(toFailure(e).message)
     }
   }
 

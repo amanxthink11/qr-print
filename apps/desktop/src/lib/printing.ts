@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { Orientation, PaperSize } from '@rules'
+import type { PrintOutcome } from './printFlow'
 
 export interface PrinterInfo {
   name: string
@@ -12,6 +13,17 @@ export interface BackendStatus {
   detail: string
 }
 
+export interface PrinterDiagnostics {
+  name: string
+  found: boolean
+  isDefault: boolean
+  ready: boolean
+  blocking: string[]
+  warnings: string[]
+  queueLength: number
+  queueErrors: string[]
+}
+
 export interface PrintRequest {
   printer: string
   copies: number
@@ -20,6 +32,8 @@ export interface PrintRequest {
   paper: PaperSize
   orientation: Orientation
   jobName: string
+  /** Print even if the printer reports a problem (owner checked it). */
+  force?: boolean
 }
 
 export const isTauri = () => '__TAURI_INTERNALS__' in window
@@ -34,10 +48,19 @@ export async function backendStatus(): Promise<BackendStatus> {
   return invoke<BackendStatus>('printing_backend_status')
 }
 
-/** Sends the PDF bytes as the raw IPC body; options go in a header. */
-export async function printPdf(pdf: Uint8Array, req: PrintRequest): Promise<void> {
-  if (!isTauri()) throw new Error('Printing only works inside the desktop app')
-  await invoke('print_pdf', pdf, {
+export async function printerDiagnostics(printer: string): Promise<PrinterDiagnostics> {
+  if (!isTauri()) throw new Error('Printer checks only work inside the desktop app')
+  return invoke<PrinterDiagnostics>('printer_diagnostics', { printer })
+}
+
+/**
+ * Sends the PDF bytes as the raw IPC body; options go in a header.
+ * Resolves with an honest outcome (sent / spooler finished / still queued);
+ * rejects with { kind: 'definite' | 'uncertain', code, message }.
+ */
+export async function printPdf(pdf: Uint8Array, req: PrintRequest): Promise<PrintOutcome> {
+  if (!isTauri()) throw { kind: 'definite', code: 'not_desktop', message: 'Printing only works inside the desktop app' }
+  return invoke<PrintOutcome>('print_pdf', pdf, {
     headers: { 'x-print-request': encodeURIComponent(JSON.stringify(req)) },
   })
 }

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { brand } from '@brand'
 import { isValidUpiVpa } from '@rules'
-import { backendStatus, listPrinters, type BackendStatus, type PrinterInfo } from '../lib/printing'
 import type { LocalSettings } from '../lib/settings'
 import { supabase, type Shop } from '../lib/supabase'
 
@@ -70,19 +69,9 @@ const toPaise = (rupees: string): number | null => {
 }
 
 export default function SettingsPanel({ shop, onShopChange, settings, updateSettings }: Props) {
-  const [printers, setPrinters] = useState<PrinterInfo[]>([])
-  const [backend, setBackend] = useState<BackendStatus | null>(null)
-  const [printerError, setPrinterError] = useState<string | null>(null)
   const [bw, setBw] = useState(toRupees(shop.price_bw_paise))
   const [color, setColor] = useState(toRupees(shop.price_color_paise))
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
-
-  const loadPrinters = () => {
-    setPrinterError(null)
-    listPrinters().then(setPrinters).catch(e => setPrinterError(String(e)))
-    backendStatus().then(setBackend).catch(() => {})
-  }
-  useEffect(loadPrinters, [])
 
   async function savePrices() {
     const { data, error } = await supabase
@@ -98,42 +87,18 @@ export default function SettingsPanel({ shop, onShopChange, settings, updateSett
     }
   }
 
-  const printerSelect = (value: string, onChange: (v: string) => void, emptyLabel: string) => (
-    <select value={value} onChange={e => onChange(e.target.value)}>
-      <option value="">{emptyLabel}</option>
-      {printers.map(p => (
-        <option key={p.name} value={p.name}>
-          {p.name}
-          {p.is_default ? ' (default)' : ''}
-        </option>
-      ))}
-    </select>
-  )
-
   return (
-    <section className="panel stack">
-      <h2>Settings</h2>
-
-      {backend && !backend.ready && <div className="notice warn small">{backend.detail}</div>}
-      {printerError && <div className="notice error small">{printerError}</div>}
-
-      <label className="field">
-        <span>Black &amp; white printer</span>
-        {printerSelect(settings.bwPrinter, v => updateSettings({ bwPrinter: v }), 'System default printer')}
-      </label>
-      <label className="field">
-        <span>Colour printer</span>
-        {printerSelect(settings.colorPrinter, v => updateSettings({ colorPrinter: v }), 'Same as black & white')}
-      </label>
-      <button className="link-button left" onClick={loadPrinters}>
-        Refresh printer list
-      </button>
+    <section className="panel stack" aria-labelledby="settings-title">
+      <h2 id="settings-title">Shop settings</h2>
 
       <label className="check">
         <input type="checkbox" checked={settings.autoPrint} onChange={e => updateSettings({ autoPrint: e.target.checked })} />
         <span>
           Print new jobs automatically
-          <small className="muted block">Off by default: you check each job before paper is used.</small>
+          <small className="muted block">
+            Off by default. Each job is tried automatically only once on this PC; if anything goes wrong it waits for you,
+            so nothing is printed twice by itself.
+          </small>
         </span>
       </label>
       <label className="check">
@@ -157,13 +122,15 @@ export default function SettingsPanel({ shop, onShopChange, settings, updateSett
           <button className="secondary" onClick={() => void savePrices()}>
             Save prices
           </button>
-          {saveMsg && <span className="muted small">{saveMsg}</span>}
+          {saveMsg && (
+            <span className="muted small" role="status">
+              {saveMsg}
+            </span>
+          )}
         </div>
       </div>
 
       <UpiSettings shop={shop} onShopChange={onShopChange} />
-
-      {backend?.ready && <p className="muted small">Printing with {backend.backend}: {backend.detail}</p>}
     </section>
   )
 }
