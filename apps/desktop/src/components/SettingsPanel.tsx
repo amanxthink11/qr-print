@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { brand } from '@brand'
 import { isValidUpiVpa } from '@rules'
 import PricingEditor from './PricingEditor'
+import { friendlySaveError } from '../lib/errors'
 import type { LocalSettings } from '../lib/settings'
 import { supabase, type Shop } from '../lib/supabase'
 
@@ -29,7 +30,7 @@ function UpiSettings({ shop, onShopChange }: { shop: Shop; onShopChange: (shop: 
       .eq('id', shop.id)
       .select('*')
       .single()
-    if (error) setMsg(error.message)
+    if (error) setMsg(friendlySaveError(error.message))
     else {
       onShopChange(data as Shop)
       setMsg('Saved.')
@@ -40,8 +41,8 @@ function UpiSettings({ shop, onShopChange }: { shop: Shop; onShopChange: (shop: 
     <div className="stack-sm">
       <span className="label">UPI payments (Pro)</span>
       <span className="muted small">
-        Customers get a "Pay with UPI" button with the amount filled in. Money goes straight to your account: {brand.name}
-        takes no commission.
+        Customers get a "Pay with UPI" button with the amount filled in. Money goes straight to your account:{' '}
+        {`${brand.name} takes no commission.`}
       </span>
       <label className="field">
         <span className="small">Your UPI ID</span>

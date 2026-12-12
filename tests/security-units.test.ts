@@ -264,3 +264,22 @@ describe('Phase 6: deploy-order safety and release config', () => {
     expect(notice).toMatch(/GNU Affero General Public License/)
   })
 })
+describe('Deployment safety (workflow)', () => {
+  const wf = readFileSync(join(root, '.github', 'workflows', 'deploy-supabase.yml'), 'utf8')
+
+  it('production backend deploys are manual only: no push trigger', () => {
+    const on = wf.slice(wf.indexOf('\non:'), wf.indexOf('\npermissions:'))
+    expect(on).toMatch(/workflow_dispatch:/)
+    expect(on).not.toMatch(/\bpush:/)
+    expect(wf).toMatch(/environment: production/)
+    expect(wf).toMatch(/"deploy production"/)
+  })
+
+  it('deploys every Edge Function in the repository', () => {
+    const { readdirSync, statSync } = require('node:fs') as typeof import('node:fs')
+    const dir = join(root, 'supabase', 'functions')
+    const fns = readdirSync(dir).filter(f => !f.startsWith('_') && statSync(join(dir, f)).isDirectory())
+    const listed = (/FUNCTIONS: (.*)/.exec(wf)?.[1] ?? '').trim().split(/\s+/)
+    expect([...listed].sort()).toEqual([...fns].sort())
+  })
+})

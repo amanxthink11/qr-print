@@ -24,9 +24,11 @@ Start only after the pilot conditions in `LAUNCH-READINESS.md` §3 are met.
 | 3 | Owner | Create an account with their own e-mail and password (we never ask for or type passwords), then confirm the e-mail. | Signed in. |
 | 4 | Owner | Create the shop: name and shop link id. **The id never changes later.** | The shop page opens on a phone. |
 | 5 | Owner | Printers panel: choose the B&W and colour printers, press Check now, then print the **Standard** and **Two-sided check** test pages. Tick "B&W only" or "One-sided only" if true. | Both test pages come out correctly. |
+| 5a | Together | **If the printer shows "Offline" or "Problem" but prints from other apps** (common with WSD/Wi-Fi ports): Windows Settings → Printers → Add a printer → "The printer that I want isn't listed" → "Add a printer using a TCP/IP address" → the printer's IP (from its network page or the router) → the same driver. Then choose that queue in PrintMonk and print the Standard test page again. On the first test PC, this turned an "Offline" HP Smart Tank into a working printer straight away. | PrintMonk shows "Ready", and the test page comes out. |
 | 6 | Owner | Shop settings: per-page prices (optional) and UPI ID (Pro only; skip in the pilot). | The example price looks right to the owner. |
 | 7 | Owner | QR card: Customise (headline, colour, logo), then print the poster or the A5 counter cards and put them up. | Poster on the wall or counter. |
 | 8 | Together | First real job from the owner's phone: upload a 2-page PDF, print it, press "Confirm printed". Then a second job: Reject it with a reason, and check what the customer's status page shows. | Both work, and the owner saw both sides. |
+| 9a | Together | **Before pressing "It printed: confirm", look at the paper.** If unsure, open Windows Settings → Printers → the printer → "Open queue". A job still listed (especially "Error") has **not** printed. On the first test PC a stuck job was confirmed by mistake (LAUNCH-READINESS §6b). | The owner can open the Windows queue. |
 | 9 | Together | Explain **Needs attention**. If the printer jams or the app was closed during a print, the job waits there and is never printed twice automatically. Check the tray, then "It printed: confirm" or "Print again…". | The owner can find the tab. |
 | 10 | Us | Record the shop's details in the pilot sheet: PC, Windows version, printer model and connection, internet type, auto-print on or off. | Row complete. |
 
@@ -118,3 +120,38 @@ With **test** keys only (`RAZORPAY_KEY_ID`/`SECRET` from test mode, a test plan 
 9. The desktop PlanCard reflects each state within 10 seconds of the webhook.
 
 **Real-payment tests (live keys, only with your explicit approval):** one minimum-amount live subscription, then cancel and refund, checking the e-mail receipts, the GST invoice (if registered) and the settlement report.
+
+## 8. Verified so far (12 December 2026, first test PC)
+
+| Item | Result |
+|---|---|
+| Installer: upgrade from "QR Print Desk 0.2.0" to "PrintMonk Desk 0.3.0" (silent) | Passed |
+| Printer discovery and diagnostics (offline, queue error, ready) match Windows | Passed |
+| Refuses offline and missing printers without sending anything | Passed (0 paper) |
+| Standard test page (colour) | Passed, confirmed on paper by the owner |
+| 2 copies, landscape, B&W, page range "2" of 3 | Passed, confirmed on paper by the owner (2 sheets) |
+| Reported stage matches the Windows spooler | Passed (independent observer) |
+| Two-sided, jam, paper out, power off mid-job, Windows 11, sign-in surviving a real 0.2.0 upgrade | **Not yet tested.** Do these on the first 3 pilot PCs (LAUNCH-READINESS §8 B7). |
+
+Test PC:
+- Windows 10 Pro;
+- HP Smart Tank 580-590 series (PCL-3 V4 driver);
+- WSD port went Offline; worked through a TCP/IP 9100 port.
+
+Paper used: 3 A4 sheets.
+## 9. Hardware test kit (repeatable, synthetic documents only)
+
+```powershell
+node tests/hardware/make-fixture.mjs "$env:TEMP\pm-fixture.pdf"
+cd apps\desktop\src-tauri
+$env:RUSTUP_TOOLCHAIN = 'stable-x86_64-pc-windows-msvc'
+$env:PRINTMONK_SUMATRA = "$env:LOCALAPPDATA\PrintMonk Desk\sumatra\SumatraPDF.exe"
+$env:PM_HW_PDF = "$env:TEMP\pm-fixture.pdf"
+$env:PM_HW_PRINTER = '<printer name>'
+$env:PM_HW_DIAG_ONLY = '1'    # diagnostics only; remove to print
+cargo test hardware_print -- --ignored --nocapture
+```
+
+Options:
+- `PM_HW_PAGES=2`, `PM_HW_COPIES=2`, `PM_HW_ORIENTATION=landscape`, `PM_HW_COLOR=0|1`, `PM_HW_DUPLEX=1`, `PM_HW_PAPER=A4|Letter|Legal`.
+- The test prints `DIAGNOSTICS`, `OUTCOME` or `FAILURE`, and `ELAPSED_MS`. Write down what actually came out of the printer next to it.

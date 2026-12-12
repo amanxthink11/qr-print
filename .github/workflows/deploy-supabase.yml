@@ -1,22 +1,33 @@
-# Applies database migrations and deploys the Edge Functions to Supabase
-# Cloud on every push that touches supabase/. Function secrets (IP_HASH_SALT,
-# CLEANUP_SECRET, PORTAL_ORIGIN) are set once with `supabase secrets set`,
-# not here, so they never drift from the cleanup cron job.
+# Production deploy of the Supabase backend: MANUAL ONLY.
 #
-# Repository secrets:
+# Pushing to GitHub never touches the production database or functions.
+# A deploy happens only when someone runs this workflow by hand (Actions ->
+# Deploy Supabase -> Run workflow), types the confirmation phrase, and, once
+# the "production" environment has required reviewers (GitHub -> Settings ->
+# Environments -> production), a reviewer approves it.
+#
+# Order inside one run: show pending migrations -> apply them -> deploy every
+# function. Take the pre-deploy backup first (docs/operations/PRE-DEPLOY-CHECKLIST.md).
+#
+# Repository secrets (environment "production"):
 #   SUPABASE_ACCESS_TOKEN  personal access token (supabase.com -> Account -> Access Tokens)
 #   SUPABASE_DB_PASSWORD   optional: the database password
 # Repository variables:
 #   SUPABASE_PROJECT_REF   the project ref (the id in https://<ref>.supabase.co)
-name: Deploy Supabase
+name: Deploy Supabase (manual)
 
 on:
-  push:
-    branches: [master, main]
-    paths:
-      - supabase/**
-      - .github/workflows/deploy-supabase.yml
   workflow_dispatch:
+    inputs:
+      scope:
+        description: What to deploy
+        type: choice
+        options: [plan-only, migrations-and-functions, functions-only]
+        default: plan-only
+      confirm:
+        description: Type "deploy production" to apply changes (not needed for plan-only)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -28,33 +39,43 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SCOPE: ${{ inputs.scope }}
+      CONFIRM: ${{ inputs.confirm }}
+      # Every function in supabase/functions (keep in sync; CI checks it).
+      FUNCTIONS: create-job submit-job cleanup create-subscription billing-webhook ops-health
     steps:
-      - name: Check configuration
-        id: cfg
+      - name: Check configuration and confirmation
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
-            echo "::warning::Supabase secrets/variables are not set; skipping deploy."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error::SUPABASE_ACCESS_TOKEN / SUPABASE_PROJECT_REF are not set for the production environment."
+            exit 1
+          fi
+          if [ "$SCOPE" != "plan-only" ] && [ "$CONFIRM" != "deploy production" ]; then
+            echo "::error::Type \"deploy production\" in the confirm box to apply changes."
+            exit 1
           fi
 
       - uses: actions/checkout@v5
-        if: steps.cfg.outputs.ready == 'true'
 
       - uses: supabase/setup-cli@v1
-        if: steps.cfg.outputs.ready == 'true'
         with:
           version: latest
 
-      # Supabase CLI v3: every hosted command takes --remote=<ref> and --yes.
-      # Without a database password the CLI uses a temporary login role.
+      - name: Pending migrations (dry run)
+        run: |
+          if [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            supabase db push --remote="$PROJECT_REF" --dry-run --password "$SUPABASE_DB_PASSWORD"
+          else
+            supabase db push --remote="$PROJECT_REF" --dry-run
+          fi
+
       - name: Apply migrations
-        if: steps.cfg.outputs.ready == 'true'
+        if: inputs.scope == 'migrations-and-functions'
         run: |
           if [ -n "$SUPABASE_DB_PASSWORD" ]; then
             supabase db push --remote="$PROJECT_REF" --yes --password "$SUPABASE_DB_PASSWORD"
@@ -63,8 +84,8 @@ jobs:
           fi
 
       - name: Deploy Edge Functions
-        if: steps.cfg.outputs.ready == 'true'
+        if: inputs.scope != 'plan-only'
         run: |
-          for fn in create-job submit-job cleanup; do
+          for fn in $FUNCTIONS; do
             supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes --no-verify-jwt
           done

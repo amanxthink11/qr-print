@@ -2,15 +2,21 @@
 
 Nothing here runs automatically except where it says so. Every production step needs explicit approval.
 
-## 0. Pushing to GitHub is a deploy
+## 0. What a push does (updated 12 December 2026)
 
 | Trigger | What happens |
 |---|---|
-| Push to `master` that touches `supabase/**` | `.github/workflows/deploy-supabase.yml` runs `supabase db push` and deploys **all** Edge Functions to production. |
-| Push to `master` | Vercel rebuilds and publishes the portal (`apps/web`). |
 | Push to `master` | `ci.yml` runs tests (no deploy). |
+| Push to `master` | Vercel rebuilds and publishes the portal (`apps/web`), unless the Vercel Production Branch is changed to `production` (recommended). |
+| Push | **Nothing happens to the database or Edge Functions.** `deploy-supabase.yml` is now manual only: Actions → Deploy Supabase (manual), scope `plan-only` / `migrations-and-functions` / `functions-only`, confirm text `deploy production`, GitHub environment `production`. |
 
-So `git push` = production deploy of the database, functions and portal. Push only after approval, and push when you can watch the result.
+Correction: earlier versions of this document said a push deployed the database. The old workflow did run on push, but the repository never had the `SUPABASE_ACCESS_TOKEN` secret, so it skipped itself. It also deployed only 3 of the 6 functions. Both problems are fixed by the manual workflow.
+
+To use the manual workflow, the owner needs to:
+- create the GitHub environment `production`, with required reviewers;
+- add the secret `SUPABASE_ACCESS_TOKEN` to that environment.
+
+Or deploy from a local terminal with the Supabase CLI. Always take the pre-deploy backup first: `docs/operations/PRE-DEPLOY-CHECKLIST.md`.
 
 **Safe order:** database migration, then functions, then portal, then desktop release.
 - The portal and desktop tolerate a database that is not migrated yet (`apps/web/src/lib/payment.ts`, `PaymentBar`), so the Vercel/Supabase race on push is harmless.

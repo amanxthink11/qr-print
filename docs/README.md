@@ -28,6 +28,7 @@ PrintMonk is an open-source print counter for print shops, cyber cafés and Comm
 - [Launch-readiness audit (Phase 6): GO / NO-GO with evidence](product/LAUNCH-READINESS.md)
 - [Pilot plan: onboarding 10 to 20 shops, metrics, exit criteria](product/PILOT-PLAN.md)
 - [Releasing: versioning, signing, auto-update, rollback](operations/RELEASE.md)
+- [Pre-deployment checklist: backup, deploy, verify, restore](operations/PRE-DEPLOY-CHECKLIST.md)
 
 **Background**
 - [Review of NearbyPrint](nearbyprint-review.md): the earlier open-source project whose security problems led to this design.

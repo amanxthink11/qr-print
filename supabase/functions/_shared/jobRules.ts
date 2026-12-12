@@ -346,7 +346,8 @@ export const PLAN_LIMITS: Record<Plan, number> = { free: 100, pro: 10000 }
 export const PRO_PRICE_PAISE = { monthly: 19900, yearly: 149900 } as const
 
 /** UPI VPA (virtual payment address) check: handle@bank, as accepted by UPI apps. */
-const UPI_VPA_RE = /^[A-Za-z0-9._-]{1,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/
+// Same limits as the database check (PostgreSQL regex repetition max is 255).
+const UPI_VPA_RE = /^[A-Za-z0-9._-]{1,255}@[A-Za-z][A-Za-z0-9.-]{1,64}$/
 
 export function isValidUpiVpa(v: unknown): v is string {
   return typeof v === 'string' && UPI_VPA_RE.test(v)

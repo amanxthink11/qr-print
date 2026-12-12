@@ -191,3 +191,37 @@ describe('Phase 5: payments, page ranges and printer warnings on the job card', 
     expect(buttons(html)).toContain('Preview')
   })
 })
+describe('Pre-pilot fixes: settings against an older server', () => {
+  const baseShop = {
+    id: 'aman-singh', owner_id: 'o', name: 'Aman Singh', accepting_jobs: true, price_bw_paise: 500, price_color_paise: 1000,
+    last_seen_at: null, created_at: '', plan: 'free', plan_expires_at: null, upi_vpa: null, upi_name: null,
+  }
+
+  it('price editor shows only basic prices until the server has the new columns', async () => {
+    const { default: PricingEditor } = await import('../apps/desktop/src/components/PricingEditor.tsx')
+    const old = renderToString(createElement(PricingEditor, { shop: baseShop as never, onShopChange: noop })).replace(/<!-- -->/g, '')
+    expect(old).toContain('B&amp;W, per page')
+    expect(old).not.toContain('two-sided, per side')
+    expect(old).toContain('available after the next server update')
+    const upgraded = { ...baseShop, price_bw_duplex_paise: 800, price_color_duplex_paise: null, price_letter_extra_paise: null, price_legal_extra_paise: null }
+    const html = renderToString(createElement(PricingEditor, { shop: upgraded as never, onShopChange: noop })).replace(/<!-- -->/g, '')
+    expect(html).toContain('B&amp;W two-sided, per side')
+    expect(html).not.toContain('available after the next server update')
+  })
+
+  it('database errors become sentences a shop can act on', async () => {
+    const { friendlySaveError } = await import('../apps/desktop/src/lib/errors.ts')
+    expect(friendlySaveError('invalid regular expression: invalid repetition count(s)')).toMatch(/fixed in the next server update/)
+    expect(friendlySaveError("Could not find the 'price_bw_duplex_paise' column of 'shops' in the schema cache")).toMatch(/needs the next server update/)
+    expect(friendlySaveError('new row violates check constraint "x"')).toMatch(/not allowed/)
+    expect(friendlySaveError('TypeError: Failed to fetch')).toMatch(/No connection/)
+  })
+
+  it('UPI note has a space before the brand-name sentence', async () => {
+    const { default: SettingsPanel } = await import('../apps/desktop/src/components/SettingsPanel.tsx')
+    const html = renderToString(
+      createElement(SettingsPanel, { shop: baseShop as never, onShopChange: noop, settings: { autoPrint: false, sound: true } as never, updateSettings: noop }),
+    ).replace(/<!-- -->/g, '')
+    expect(html).toMatch(/your account: PrintMonk takes no commission/)
+  })
+})

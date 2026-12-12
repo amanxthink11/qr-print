@@ -13,6 +13,7 @@ const PENDING = '40000000-0000-4000-8000-000000000002'
 const UPLOADING = '40000000-0000-4000-8000-000000000003'
 let db: TestDb
 let applied: string[]
+let upiErrorBefore: string | undefined
 
 beforeAll(async () => {
   db = await TestDb.create({ until: PRODUCTION_VERSION })
@@ -33,14 +34,28 @@ beforeAll(async () => {
     )
   }
   await db.as(SERVICE, `insert into public.billing_events (event_id, event, payload) values ('evt_legacy', 'subscription.activated', '{"a":1}')`)
+  // Bug present in production today: the UPI check uses {1,256}, which
+  // PostgreSQL rejects (max 255), so saving any UPI ID fails.
+  upiErrorBefore = (await db.tryAs(user(OWNER), `update public.shops set upi_vpa = 'amanxthink11@pingpay' where id = 'aman-singh'`)).error
   applied = await db.migrate({ from: PRODUCTION_VERSION })
 }, 60_000)
 
 afterAll(() => db.close())
 
 describe('upgrade from the production schema', () => {
-  it('applies exactly the two pending migrations', () => {
-    expect(applied).toEqual(['20261213000000', '20261214000000'])
+  it('applies exactly the pending migrations', () => {
+    expect(applied).toEqual(['20261213000000', '20261214000000', '20261215000000'])
+  })
+
+  it('REGRESSION: saving a UPI ID failed on the production schema and works after the fix', async () => {
+    expect(upiErrorBefore).toMatch(/invalid regular expression: invalid repetition count/)
+    await db.as(user(OWNER), `update public.shops set upi_vpa = 'amanxthink11@pingpay', upi_name = 'Aman Singh' where id = 'aman-singh'`)
+    expect((await db.admin(`select upi_vpa from public.shops where id = 'aman-singh'`))[0].upi_vpa).toBe('amanxthink11@pingpay')
+    // Still validated: garbage and over-long handles are rejected.
+    expect((await db.tryAs(user(OWNER), `update public.shops set upi_vpa = 'not a upi id' where id = 'aman-singh'`)).error).toMatch(/check constraint/)
+    expect((await db.tryAs(user(OWNER), `update public.shops set upi_vpa = repeat('a', 256) || '@okaxis' where id = 'aman-singh'`)).error).toMatch(/check constraint/)
+    await db.as(user(OWNER), `update public.shops set upi_vpa = repeat('a', 255) || '@okaxis' where id = 'aman-singh'`)
+    await db.as(user(OWNER), `update public.shops set upi_vpa = null, upi_name = null where id = 'aman-singh'`)
   })
 
   it('keeps the shop, its QR link id, account and prices', async () => {

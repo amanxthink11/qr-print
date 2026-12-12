@@ -900,6 +900,45 @@ mod tests {
         }
     }
 
+    /// REAL PRINTER. Never runs by default (ignored). Prints a file through the
+    /// full pipeline (preflight, SumatraPDF, spooler monitoring) and prints
+    /// the outcome as JSON. Configure with environment variables:
+    ///   PM_HW_PDF (required), PM_HW_PRINTER ("" = default), PM_HW_COPIES,
+    ///   PM_HW_COLOR (0/1), PM_HW_DUPLEX (0/1), PM_HW_PAPER, PM_HW_ORIENTATION,
+    ///   PM_HW_PAGES, PM_HW_DIAG_ONLY=1 (diagnostics only, no paper);
+    ///   PRINTMONK_SUMATRA to pick the SumatraPDF build.
+    /// Run: cargo test hardware_print -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn hardware_print() {
+        let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
+        let printer = env("PM_HW_PRINTER", "");
+        let diag = diagnostics(&printer);
+        println!("DIAGNOSTICS {}", serde_json::to_string(&diag.as_ref().map_err(|e| e.clone())).unwrap());
+        if env("PM_HW_DIAG_ONLY", "0") == "1" {
+            return;
+        }
+        let bytes = std::fs::read(env("PM_HW_PDF", "")).expect("PM_HW_PDF must point to a PDF");
+        let req = PrintRequest {
+            printer,
+            copies: env("PM_HW_COPIES", "1").parse().unwrap(),
+            color: env("PM_HW_COLOR", "0") == "1",
+            duplex: env("PM_HW_DUPLEX", "0") == "1",
+            paper: env("PM_HW_PAPER", "A4"),
+            orientation: env("PM_HW_ORIENTATION", "portrait"),
+            job_name: "PrintMonk hardware test".into(),
+            force: false,
+            pages: std::env::var("PM_HW_PAGES").ok(),
+        };
+        let started = std::time::Instant::now();
+        let result = print_pdf(&bytes, &req);
+        println!("ELAPSED_MS {}", started.elapsed().as_millis());
+        match result {
+            Ok(o) => println!("OUTCOME {}", serde_json::to_string(&o).unwrap()),
+            Err(f) => println!("FAILURE {}", serde_json::to_string(&f).unwrap()),
+        }
+    }
+
     #[test]
     fn page_ranges_are_validated_and_normalised() {
         assert_eq!(normalize_page_ranges("1-3, 5").unwrap(), "1-3,5");

@@ -9,7 +9,9 @@ create extension if not exists pg_net;
 
 select cron.schedule(
   'qrprint-cleanup',
-  '*/10 * * * *',
+  -- Minutes 3,13,23,...: off the :00/:30 marks, when the shared Edge runtime is
+  -- busiest (all 8 observed pg_net timeouts happened at :00 or :30).
+  '3-59/10 * * * *',
   $$
   select net.http_post(
     url     := 'https://<PROJECT_REF>.supabase.co/functions/v1/cleanup',
