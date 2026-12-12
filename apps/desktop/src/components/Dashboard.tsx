@@ -3,13 +3,18 @@ import { brand } from '@brand'
 import JobCard from './JobCard'
 import Logo from './Logo'
 import PlanCard from './PlanCard'
+import PreviewModal from './PreviewModal'
 import PrintersPanel from './PrintersPanel'
 import QrCard from './QrCard'
+import ReportsPanel from './ReportsPanel'
 import SettingsPanel from './SettingsPanel'
+import { pricingFromShop } from '@rules'
 import type { JobView } from '../lib/printFlow'
+import { usageView } from '../lib/reports'
+import { useBilling } from '../lib/useBilling'
 import { useHeartbeat } from '../lib/useHeartbeat'
 import { useJobQueue } from '../lib/useJobQueue'
-import { printerFor, useLocalSettings } from '../lib/settings'
+import { printerFor, printerWarning, useLocalSettings } from '../lib/settings'
 import { supabase, type Job, type Shop } from '../lib/supabase'
 
 function chime() {
@@ -37,7 +42,7 @@ const QUEUE_VIEWS: JobView[] = ['ready', 'retrySafe', 'printingHere', 'printingE
 const ATTENTION_VIEWS: JobView[] = ['needsAttention', 'waitingInQueue']
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
 
-type Tab = 'queue' | 'attention' | 'done'
+type Tab = 'queue' | 'attention' | 'done' | 'reports'
 
 export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopChange: (s: Shop) => void }) {
   const [settings, updateSettings] = useLocalSettings()
@@ -51,6 +56,12 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
     setAnnounce('New print job received.')
   }, [settings.sound])
   const q = useJobQueue(shop.id, settings, onNewJob)
+  const [preview, setPreview] = useState<{ job: Job; ranges: string | null } | null>(null)
+  // Refresh plan usage and reports whenever the job list changes.
+  const jobsKey = q.jobs.length + q.jobs.filter(j => j.status === 'printed' || j.payment_status === 'paid').length
+  const { billing, reload: reloadBilling } = useBilling(jobsKey)
+  const usage = billing ? usageView(billing, new Date()) : null
+  const pricing = pricingFromShop(shop)
 
   useEffect(() => {
     if (q.lastResult) setAnnounce(q.lastResult.text)
@@ -98,6 +109,10 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
             busy={q.busy.has(job.id)}
             message={q.messages[job.id]}
             printerName={printerFor(settings, job.color)}
+            pricing={pricing}
+            printerWarning={printerWarning(settings, job)}
+            onSetPayment={pay => void q.setPayment(job, pay)}
+            onPreview={ranges => setPreview({ job, ranges })}
             onPrint={o => void q.print(job, o)}
             onRetryUncertain={o => void q.retryUncertain(job, o)}
             onReprint={o => void q.reprint(job, o)}
@@ -113,6 +128,7 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
     { id: 'queue', label: 'Queue', count: queue.length },
     { id: 'attention', label: 'Needs attention', count: attention.length, tone: attention.length ? 'warn' : undefined },
     { id: 'done', label: 'Done today', count: completed.length + failed.length },
+    { id: 'reports', label: 'Reports', count: -1 },
   ]
 
   return (
@@ -139,6 +155,14 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
           </div>
         </div>
         <div className="row">
+          {billing && usage && (
+            <span
+              className={`pill ${usage.level === 'full' ? 'error' : usage.level === 'warn' ? 'warn' : 'info'}`}
+              title={`${usage.left} jobs left this month`}
+            >
+              {billing.plan === 'pro' ? 'Pro' : 'Free'} · {billing.jobs_this_month}/{billing.monthly_limit.toLocaleString('en-IN')} jobs
+            </span>
+          )}
           <label className="switch">
             <input type="checkbox" role="switch" checked={shop.accepting_jobs} onChange={() => void toggleAccepting()} />
             <span>{shop.accepting_jobs ? 'Accepting uploads' : 'Uploads paused'}</span>
@@ -164,7 +188,7 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
                 className={tab === t.id ? 'active' : ''}
                 onClick={() => setTab(t.id)}
               >
-                {t.label} <span className={`count ${t.tone ?? ''}`}>{t.count}</span>
+                {t.label} {t.count >= 0 && <span className={`count ${t.tone ?? ''}`}>{t.count}</span>}
               </button>
             ))}
             <span className="spacer" />
@@ -188,6 +212,8 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
                 )}
                 {renderJobs(attention, { title: 'Nothing needs attention', text: 'Jobs that may not have printed correctly show up here.' })}
               </>
+            ) : tab === 'reports' ? (
+              <ReportsPanel refreshKey={jobsKey} />
             ) : (
               <>
                 <h2 className="list-title">Completed ({completed.length})</h2>
@@ -201,11 +227,12 @@ export default function Dashboard({ shop, onShopChange }: { shop: Shop; onShopCh
 
         <aside className="side">
           <PrintersPanel settings={settings} updateSettings={updateSettings} />
-          <QrCard shop={shop} settings={settings} />
-          <PlanCard />
+          <QrCard shop={shop} settings={settings} updateSettings={updateSettings} />
+          <PlanCard billing={billing} reload={reloadBilling} />
           <SettingsPanel shop={shop} onShopChange={onShopChange} settings={settings} updateSettings={updateSettings} />
         </aside>
       </div>
+      {preview && <PreviewModal job={preview.job} ranges={preview.ranges} onClose={() => setPreview(null)} />}
     </div>
   )
 }

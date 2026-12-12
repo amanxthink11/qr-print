@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toFailure, STAGE_TEXT } from '../lib/printFlow'
 import { backendStatus, listPrinters, printerDiagnostics, printPdf, type BackendStatus, type PrinterDiagnostics, type PrinterInfo } from '../lib/printing'
-import type { LocalSettings } from '../lib/settings'
-import { buildTestPagePdf } from '../lib/testPage'
+import type { LocalSettings, PrinterCaps } from '../lib/settings'
+import { buildTestPdf, TEST_KINDS, type TestKind } from '../lib/testPage'
 
 interface Props {
   settings: LocalSettings
@@ -28,7 +28,11 @@ function PrinterRow({
   printers,
   onChange,
   checkName,
+  caps,
+  onCaps,
 }: {
+  caps: PrinterCaps
+  onCaps: (c: PrinterCaps) => void
   label: string
   value: string
   /** Printer actually used (e.g. colour falls back to the B&W printer). */
@@ -40,6 +44,7 @@ function PrinterRow({
   const [diag, setDiag] = useState<Diag>()
   const [test, setTest] = useState<{ tone: string; text: string } | null>(null)
   const [testing, setTesting] = useState(false)
+  const [kind, setKind] = useState<TestKind>('standard')
 
   const check = useCallback(() => {
     setDiag({ state: 'checking' })
@@ -59,12 +64,12 @@ function PrinterRow({
     setTest({ tone: 'info', text: 'Sending a test page…' })
     try {
       const name = diag?.state === 'done' ? diag.d.name : checkName
-      const pdf = await buildTestPagePdf(name)
+      const pdf = await buildTestPdf(kind, name)
       const out = await printPdf(pdf, {
         printer: checkName,
         copies: 1,
         color: true,
-        duplex: false,
+        duplex: kind === 'duplex',
         paper: 'A4',
         orientation: 'portrait',
         jobName: 'PrintMonk test page',
@@ -124,9 +129,30 @@ function PrinterRow({
         <button className="secondary small-btn" onClick={check}>
           Check now
         </button>
+        <label className="sr-only" htmlFor={`${id}-kind`}>
+          Test page type
+        </label>
+        <select id={`${id}-kind`} className="small-select" value={kind} onChange={e => setKind(e.target.value as TestKind)}>
+          {TEST_KINDS.map(k => (
+            <option key={k.kind} value={k.kind}>
+              {k.label}
+            </option>
+          ))}
+        </select>
         <button className="secondary small-btn" onClick={() => void printTest()} disabled={testing}>
           {testing ? 'Printing test page…' : 'Print test page'}
         </button>
+      </div>
+      <p className="muted small">{TEST_KINDS.find(k => k.kind === kind)?.hint}</p>
+      <div className="row wrap caps">
+        <label className="check small">
+          <input type="checkbox" checked={!!caps.bwOnly} onChange={e => onCaps({ ...caps, bwOnly: e.target.checked })} />
+          <span>Black &amp; white only</span>
+        </label>
+        <label className="check small">
+          <input type="checkbox" checked={!!caps.noDuplex} onChange={e => onCaps({ ...caps, noDuplex: e.target.checked })} />
+          <span>One-sided only</span>
+        </label>
       </div>
       {test && (
         <p className={`job-msg ${test.tone}`} role="status">
@@ -168,6 +194,8 @@ export default function PrintersPanel({ settings, updateSettings }: Props) {
         emptyLabel="System default printer"
         printers={printers}
         onChange={v => updateSettings({ bwPrinter: v })}
+        caps={settings.printerCaps[settings.bwPrinter] ?? {}}
+        onCaps={c => updateSettings({ printerCaps: { ...settings.printerCaps, [settings.bwPrinter]: c } })}
       />
       <PrinterRow
         label="Colour printer"
@@ -176,7 +204,13 @@ export default function PrintersPanel({ settings, updateSettings }: Props) {
         emptyLabel="Same as black & white"
         printers={printers}
         onChange={v => updateSettings({ colorPrinter: v })}
+        caps={settings.printerCaps[settings.colorPrinter || settings.bwPrinter] ?? {}}
+        onCaps={c => updateSettings({ printerCaps: { ...settings.printerCaps, [settings.colorPrinter || settings.bwPrinter]: c } })}
       />
+      <p className="muted small">
+        Printer abilities are set by you (Windows cannot always tell). Jobs that need colour or two-sided printing show a
+        warning when the chosen printer cannot do it.
+      </p>
       <p className="muted small">
         "Ready" means Windows reports no problem. Some printers (especially USB and Wi-Fi models) cannot report jams or being
         switched off, so a test page is the only sure check.

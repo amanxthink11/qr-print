@@ -50,6 +50,19 @@ const en = {
   payUpi: 'Pay with UPI',
   payDirect: 'Payment goes directly to',
   payShow: 'PrintMonk does not see or confirm UPI payments. Show the confirmation in your UPI app at the counter.',
+  pagesToPrint: 'Pages to print',
+  allPages: 'All',
+  someP: 'Choose',
+  rangeHint: 'Example: 1-3, 5',
+  printingPages: 'Printing',
+  ofPages: 'of',
+  estimateNote: 'Estimate from the shop’s price list. The shop decides the final amount.',
+  payAtCounter: 'Pay at the counter when you collect your print.',
+  iPaid: 'I have paid',
+  payment_unpaid: 'Not paid yet',
+  payment_unverified: 'Payment reported: waiting for the shop to confirm',
+  payment_paid: 'Payment confirmed by the shop',
+  paymentTitle: 'Payment',
 }
 
 type Dict = typeof en
@@ -103,6 +116,19 @@ const hi: Dict = {
   payUpi: 'UPI से भुगतान करें',
   payDirect: 'भुगतान सीधे इन्हें जाता है:',
   payShow: 'PrintMonk UPI भुगतान न देखता है, न उसकी पुष्टि करता है। काउंटर पर अपने UPI ऐप में भुगतान की पुष्टि दिखाएँ।',
+  pagesToPrint: 'कौन से पेज छापें',
+  allPages: 'सभी',
+  someP: 'चुनें',
+  rangeHint: 'उदाहरण: 1-3, 5',
+  printingPages: 'छपेंगे',
+  ofPages: 'में से',
+  estimateNote: 'दुकान की रेट-सूची से अनुमान। अंतिम राशि दुकान तय करेगी।',
+  payAtCounter: 'प्रिंट लेते समय काउंटर पर भुगतान करें।',
+  iPaid: 'मैंने भुगतान कर दिया',
+  payment_unpaid: 'अभी भुगतान नहीं हुआ',
+  payment_unverified: 'भुगतान की सूचना भेजी गई: दुकान की पुष्टि का इंतज़ार',
+  payment_paid: 'दुकान ने भुगतान की पुष्टि कर दी',
+  paymentTitle: 'भुगतान',
 }
 
 export const dicts = { en, hi }

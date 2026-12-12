@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { MAX_COPIES, PAPER_SIZES, sheetsFor, type PaperSize } from '@rules'
+import { estimateCharge, formatMoney, MAX_COPIES, PAPER_SIZES, resolvePageRanges, sheetsFor, type PaperSize, type PricingConfig } from '@rules'
+import PaymentBar from './PaymentBar'
 import type { JobView } from '../lib/printFlow'
-import type { JobMessage, PrintOverrides } from '../lib/useJobQueue'
+import type { JobMessage, PaymentUpdate, PrintOverrides } from '../lib/useJobQueue'
 import type { Job } from '../lib/supabase'
 
 interface Props {
@@ -10,12 +11,18 @@ interface Props {
   busy: boolean
   message?: JobMessage
   printerName: string
+  /** Current shop prices, for the live estimate when options are adjusted. */
+  pricing?: PricingConfig
+  /** e.g. "This printer is set as black & white only". */
+  printerWarning?: string
   onPrint: (o: PrintOverrides) => void
   onRetryUncertain: (o: PrintOverrides) => void
   onReprint: (o: PrintOverrides) => void
   onConfirmPrinted: () => void
   onReject: (reason: string) => void
   onRequeue: () => void
+  onSetPayment?: (p: PaymentUpdate) => void
+  onPreview?: (pages: string | null) => void
 }
 
 function timeLabel(iso: string): string {
@@ -61,6 +68,7 @@ export default function JobCard(p: Props) {
   const [reason, setReason] = useState('')
   const [confirm, setConfirm] = useState<null | 'retry' | 'requeue' | 'force'>(null)
   const [o, setO] = useState<PrintOverrides>({})
+  const [rangeText, setRangeText] = useState(job.page_ranges ?? '')
   const pages = job.page_count ?? 0
   const eff = {
     copies: o.copies ?? job.copies,
@@ -69,7 +77,21 @@ export default function JobCard(p: Props) {
     paper: o.paper ?? job.paper,
     orientation: o.orientation ?? job.orientation,
   }
+  // Page selection: the customer's, unless the shop changed it.
+  const ranges = o.pages === undefined ? job.page_ranges : o.pages
+  const selection = pages > 0 ? resolvePageRanges(ranges, pages) : null
+  const selected = selection?.ok ? selection.value.count : (job.selected_pages ?? pages)
   const changed = Object.keys(o).some(k => k !== 'force' && o[k as keyof PrintOverrides] !== undefined)
+  const liveEstimate = changed && p.pricing && selected > 0 ? estimateCharge({ ...eff, pages: selected }, p.pricing) : null
+
+  function applyRange(text: string) {
+    setRangeText(text)
+    if (pages < 1) return
+    const r = resolvePageRanges(text, pages)
+    if (r.ok) setO(x => ({ ...x, pages: r.value.ranges }))
+  }
+  const rangeCheck = pages > 0 && rangeText.trim() ? resolvePageRanges(rangeText, pages) : null
+  const rangeError = rangeCheck && !rangeCheck.ok ? rangeCheck.error : null
   const label = VIEW_LABEL[view]
   const canAdjust = view === 'ready' || view === 'retrySafe' || view === 'needsAttention' || view === 'sent' || view === 'confirmed'
   const isNotReady = message?.text.includes('Printer is not ready')
@@ -84,12 +106,19 @@ export default function JobCard(p: Props) {
         {label.text && <span className={`state-chip ${label.tone}`}>{label.text}</span>}
       </header>
 
-      <div className="job-file" title={job.file_name}>
-        {job.file_name}
+      <div className="row">
+        <div className="job-file grow" title={job.file_name}>
+          {job.file_name}
+        </div>
+        {p.onPreview && pages > 0 && !job.file_deleted_at && (
+          <button className="link-button" onClick={() => p.onPreview!(ranges ?? null)}>
+            Preview
+          </button>
+        )}
       </div>
       <ul className="tags" aria-label="Print options">
         <li className="tag">
-          {pages} {pages === 1 ? 'page' : 'pages'}
+          {ranges ? `Pages ${ranges} (${selected} of ${pages})` : `${pages} ${pages === 1 ? 'page' : 'pages'}`}
         </li>
         <li className="tag">
           {eff.copies} {eff.copies === 1 ? 'copy' : 'copies'}
@@ -99,9 +128,11 @@ export default function JobCard(p: Props) {
         <li className="tag">
           {eff.paper} {eff.orientation}
         </li>
-        {pages > 0 && <li className="tag muted">{sheetsFor(pages, eff)} sheets</li>}
+        {selected > 0 && <li className="tag muted">{sheetsFor(selected, eff)} sheets</li>}
         {changed && <li className="tag tag-changed">Adjusted</li>}
+        {liveEstimate && <li className="tag tag-changed">New estimate {formatMoney(liveEstimate.total)}</li>}
       </ul>
+      {p.printerWarning && <div className="job-msg warn">{p.printerWarning}</div>}
 
       {canAdjust && !busy && (
         <details className="adjust">
@@ -146,15 +177,29 @@ export default function JobCard(p: Props) {
                 <option value="landscape">Landscape</option>
               </select>
             </label>
+            {pages > 1 && (
+              <label>
+                Pages (blank = all)
+                <input
+                  value={rangeText}
+                  placeholder={`1-${pages}`}
+                  onChange={e => (e.target.value.trim() ? applyRange(e.target.value) : (setRangeText(''), setO(x => ({ ...x, pages: null }))))}
+                  aria-invalid={rangeError ? true : undefined}
+                />
+              </label>
+            )}
           </div>
+          {rangeError && <p className="small bad">{rangeError}</p>}
           <p className="muted small">Printer: {p.printerName || 'system default'}. Changes apply to this print only.</p>
           {changed && (
-            <button className="link-button" onClick={() => setO({})}>
+            <button className="link-button" onClick={() => (setO({}), setRangeText(job.page_ranges ?? ''))}>
               Reset to the customer's choice
             </button>
           )}
         </details>
       )}
+
+      {p.onSetPayment && <PaymentBar job={job} onSet={p.onSetPayment} />}
 
       {message && (
         <div className={`job-msg ${message.tone}`} role={message.tone === 'error' || message.tone === 'warn' ? 'alert' : 'status'}>

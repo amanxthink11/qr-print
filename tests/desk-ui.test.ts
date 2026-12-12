@@ -29,6 +29,14 @@ const job = (status: Job['status']): Job => ({
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
   expires_at: new Date().toISOString(),
+  page_ranges: null,
+  selected_pages: null,
+  estimated_paise: null,
+  payment_status: 'unpaid',
+  payment_method: null,
+  payment_amount_paise: null,
+  payment_claimed_at: null,
+  payment_confirmed_at: null,
 })
 
 const noop = () => {}
@@ -123,5 +131,63 @@ describe('printer test page', () => {
     expect(doc.getPageCount()).toBe(1)
     expect(Math.round(doc.getPage(0).getWidth())).toBe(595)
     expect(doc.getTitle()).toBe('PrintMonk test page')
+  })
+})
+
+describe('Phase 5: payments, page ranges and printer warnings on the job card', () => {
+  const render = (j: Job, extra: Record<string, unknown> = {}) =>
+    renderToString(
+      createElement(JobCard, {
+        job: j,
+        view: 'sent',
+        busy: false,
+        printerName: 'HP',
+        onPrint: noop,
+        onRetryUncertain: noop,
+        onReprint: noop,
+        onConfirmPrinted: noop,
+        onReject: noop,
+        onRequeue: noop,
+        onSetPayment: noop,
+        ...extra,
+      }),
+    ).replace(/<!-- -->/g, '')
+
+  it('unpaid: shows the estimate and a "Mark paid" action, never "Paid"', () => {
+    const html = render({ ...job('printed'), estimated_paise: 1200 })
+    expect(html).toContain('Not paid')
+    expect(html).toContain('Estimate ₹12.00')
+    expect(buttons(html)).toContain('Mark paid…')
+    expect(html).not.toMatch(/>Paid /)
+  })
+
+  it('unverified: tells the shop to check its UPI app, offers "Not received"', () => {
+    const html = render({ ...job('printed'), estimated_paise: 1200, payment_status: 'unverified' })
+    expect(html).toContain('Customer says paid: check your UPI app')
+    expect(buttons(html)).toEqual(expect.arrayContaining(['Mark paid…', 'Not received']))
+  })
+
+  it('paid: shows the amount received and method, with Undo', () => {
+    const html = render({ ...job('printed'), payment_status: 'paid', payment_method: 'upi', payment_amount_paise: 1000, payment_confirmed_at: new Date().toISOString() })
+    expect(html).toContain('Paid ₹10.00 · UPI')
+    expect(buttons(html)).toContain('Undo')
+    expect(buttons(html)).not.toContain('Mark paid…')
+  })
+
+  it('rejected unpaid jobs show no payment controls', () => {
+    expect(render({ ...job('rejected') }, { view: 'rejected' })).not.toContain('payment-bar')
+  })
+
+  it('shows the selected pages and the sheets they use', () => {
+    const html = render({ ...job('pending'), page_count: 20, page_ranges: '1-3,5', selected_pages: 4, copies: 1, duplex: false }, { view: 'ready' })
+    expect(html).toContain('Pages 1-3,5 (4 of 20)')
+    expect(html).toContain('4 sheets')
+    expect(html).toContain('Pages (blank = all)')
+  })
+
+  it('shows the printer capability warning and a Preview action', () => {
+    const html = render({ ...job('pending') }, { view: 'ready', printerWarning: 'HP is set as black & white only', onPreview: noop })
+    expect(html).toContain('HP is set as black &amp; white only')
+    expect(buttons(html)).toContain('Preview')
   })
 })

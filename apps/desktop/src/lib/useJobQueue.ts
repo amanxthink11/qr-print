@@ -10,6 +10,7 @@ import {
   type JobView,
   type PrintRequestOptions,
 } from './printFlow'
+import type { PaymentMethod, PaymentStatus } from '@rules'
 import { printPdf } from './printing'
 import { printerFor, type LocalSettings } from './settings'
 import { supabase, type Job } from './supabase'
@@ -29,6 +30,14 @@ export interface PrintOverrides {
   orientation?: Job['orientation']
   printer?: string
   force?: boolean
+  /** Closed ranges ("1-3,5"); null = all pages; undefined = the customer's choice. */
+  pages?: string | null
+}
+
+export interface PaymentUpdate {
+  status: PaymentStatus
+  method?: PaymentMethod
+  amountPaise?: number
 }
 
 export interface QueueApi {
@@ -48,6 +57,8 @@ export interface QueueApi {
   reject: (job: Job, reason: string) => Promise<void>
   /** Put a job claimed by a crashed/other PC back in the queue. */
   requeue: (job: Job) => Promise<void>
+  /** Shop records (or undoes) a payment it actually received. */
+  setPayment: (job: Job, p: PaymentUpdate) => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -205,6 +216,7 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
         paper: o.paper ?? job.paper,
         orientation: o.orientation ?? job.orientation,
         force: o.force,
+        pages: (o.pages === undefined ? job.page_ranges : o.pages) ?? undefined,
       }
       try {
         const result = await runPrint(deps, job, options, mode)
@@ -270,6 +282,20 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
     [deps, refresh],
   )
 
+  const setPayment = useCallback(
+    async (job: Job, p: PaymentUpdate) => {
+      const patch =
+        p.status === 'paid'
+          ? { payment_status: 'paid', payment_method: p.method ?? 'cash', payment_amount_paise: p.amountPaise ?? job.estimated_paise }
+          : { payment_status: 'unpaid', payment_method: null, payment_amount_paise: null }
+      const { error } = await supabase.from('print_jobs').update(patch).eq('id', job.id)
+      if (error) setMsg(job.id, { tone: 'error', text: `Could not save the payment: ${error.message}` })
+      else setMsg(job.id, p.status === 'paid' ? { tone: 'ok', text: 'Payment recorded.' } : { tone: 'info', text: 'Marked as not paid.' })
+      void refresh()
+    },
+    [refresh],
+  )
+
   // Views for the UI (recomputed when jobs, busy state or the journal change).
   const views = useMemo(() => {
     const v: Record<string, JobView> = {}
@@ -300,5 +326,5 @@ export function useJobQueue(shopId: string, settings: LocalSettings, onNewJob: (
     }
   }, [jobs, settings.autoPrint, journal, run])
 
-  return { jobs, views, loading, error, busy, messages, lastResult, print, retryUncertain, reprint, confirmPrinted, reject, requeue, refresh }
+  return { jobs, views, loading, error, busy, messages, lastResult, print, retryUncertain, reprint, confirmPrinted, reject, requeue, setPayment, refresh }
 }

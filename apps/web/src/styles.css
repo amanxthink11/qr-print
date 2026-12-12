@@ -1420,3 +1420,22 @@ main:focus {
   min-height: calc(100dvh - 64px);
 }
 
+
+/* Phase 5: page selection and payment status */
+.error-text {
+  color: #b42318;
+}
+
+.payment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.payment-card.pay-paid {
+  border-color: #86efac;
+}
+
+.payment-card.pay-unverified {
+  border-color: #fcd34d;
+}

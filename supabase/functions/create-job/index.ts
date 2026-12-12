@@ -7,6 +7,7 @@ import {
   cleanFileName,
   isValidShopId,
   MAX_UPLOAD_BYTES,
+  parsePageRanges,
   parsePrintOptions,
   PLAN_LIMITS,
 } from '../_shared/jobRules.ts'
@@ -39,6 +40,10 @@ serve('create-job', async (req, log) => {
 
   const opts = parsePrintOptions(body.options)
   if (!opts.ok) return errorResponse(400, opts.error)
+
+  // Optional page selection; checked against the real page count in submit-job.
+  const ranges = parsePageRanges(body.pageRanges)
+  if (!ranges.ok) return errorResponse(400, ranges.error)
 
   const size = body.sizeBytes
   if (typeof size !== 'number' || !Number.isInteger(size) || size < 1 || size > MAX_UPLOAD_BYTES) {
@@ -119,6 +124,7 @@ serve('create-job', async (req, log) => {
     storage_path: storagePath,
     size_bytes: size,
     ...opts.value,
+    page_ranges: ranges.value,
     status: 'uploading',
     status_token_hash: await sha256Hex(statusToken),
     client_ip_hash: ipKey,

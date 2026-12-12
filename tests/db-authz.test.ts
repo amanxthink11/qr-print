@@ -49,7 +49,10 @@ describe('anonymous visitors (customers)', () => {
     const rows = await db.as(ANON, `select * from public.shop_public('shop-a')`)
     expect(rows).toHaveLength(1)
     expect(Object.keys(rows[0]).sort()).toEqual(
-      ['accepting_jobs', 'id', 'is_live', 'name', 'price_bw_paise', 'price_color_paise', 'upi_enabled'].sort(),
+      [
+        'accepting_jobs', 'id', 'is_live', 'name', 'price_bw_paise', 'price_color_paise', 'upi_enabled',
+        'price_bw_duplex_paise', 'price_color_duplex_paise', 'price_letter_extra_paise', 'price_legal_extra_paise',
+      ].sort(),
     )
   })
 

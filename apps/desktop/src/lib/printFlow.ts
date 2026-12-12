@@ -190,6 +190,8 @@ export interface PrintRequestOptions {
   paper: PaperSize
   orientation: Orientation
   force?: boolean
+  /** Closed page ranges such as "1-3,5"; omitted = all pages. */
+  pages?: string
 }
 
 export interface FlowDeps {

@@ -202,13 +202,23 @@ describe('UPI deep links are not payment verification', () => {
     expect(dicts.en.payShow).toMatch(/does not see or confirm/)
   })
 
-  it('the job status page shows job status only; payment never changes it', () => {
+  it('opening the UPI link changes nothing; the customer can only report "unverified"', () => {
     const src = readFileSync(join(root, 'apps', 'web', 'src', 'pages', 'JobStatus.tsx'), 'utf8')
+    // Job status and payment status are separate things on the page.
     expect(src).toMatch(/status_\$\{job\.status\}/)
-    expect(src).not.toMatch(/\bpaid\b|payment_status|is_paid/i)
-    // No database column records UPI payments.
-    const sql = readFileSync(join(root, 'supabase', 'migrations', '20261212000000_plans_billing_upi.sql'), 'utf8')
-    expect(sql).not.toMatch(/upi_paid|payment_status/)
+    expect(src).toMatch(/payment_\$\{job\.payment_status\}/)
+    // The pay link is a plain link: no click handler records anything.
+    const anchor = /<a[^>]*href=\{payLink\}[^>]*>/.exec(src)?.[0] ?? ''
+    expect(anchor).not.toBe('')
+    expect(anchor).not.toMatch(/onClick/)
+    // The only payment call from the portal is the customer's report.
+    expect(src.match(/claimPayment\(/g)?.length).toBe(1)
+    expect(src).not.toMatch(/payment_status:\s*'paid'/)
+    // The customer RPC can only move unpaid -> unverified.
+    const sql = readFileSync(join(root, 'supabase', 'migrations', '20261214000000_phase5_business.sql'), 'utf8')
+    const rpc = sql.slice(sql.indexOf('create function public.job_claim_payment'), sql.indexOf('create function public.job_sheets'))
+    expect(rpc).toMatch(/set payment_status = 'unverified'/)
+    expect(rpc).not.toMatch(/'paid'/)
   })
 
   it('links carry the amount and payee only (opened in the customer\'s own UPI app)', () => {

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { formatMoney, priceFor, TERMINAL_STATUSES, upiPayLink } from '@rules'
 import { navigate } from '../lib/router'
-import { getJobStatus, type PublicJob } from '../lib/api'
+import { claimPayment, getJobStatus, type PublicJob } from '../lib/api'
 import type { T, TKey } from '../lib/i18n'
 
 export default function JobStatusPage({ jobId, token, t }: { jobId: string; token: string; t: T }) {
   const [job, setJob] = useState<PublicJob | null | undefined>(undefined)
+  const [claiming, setClaiming] = useState(false)
+  const [claimError, setClaimError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!token) {
@@ -19,7 +21,10 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
         const j = await getJobStatus(jobId, token)
         if (!alive) return
         setJob(j)
-        if (j && TERMINAL_STATUSES.includes(j.status)) return
+        if (!j || (TERMINAL_STATUSES.includes(j.status) && (j.payment_status === 'paid' || j.status !== 'printed'))) return
+        // Printed but not paid: keep checking slowly for the shop's payment confirmation.
+        if (alive) timer = setTimeout(poll, TERMINAL_STATUSES.includes(j.status) ? 15000 : 4000)
+        return
       } catch {
         // Keep the last known status on a network blip.
       }
@@ -39,10 +44,25 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
   if (job === undefined) return <p className="muted">…</p>
   if (job === null) return <div className="notice error">{t('jobNotFound')}</div>
 
+  // The estimate frozen at upload; older jobs fall back to the simple formula.
+  const pagesPrinted = job.selected_pages ?? job.page_count
   const price =
-    job.page_count !== null
-      ? priceFor(job.page_count, job, { bw: job.price_bw_paise, color: job.price_color_paise })
-      : null
+    job.estimated_paise ??
+    (pagesPrinted !== null ? priceFor(pagesPrinted, job, { bw: job.price_bw_paise, color: job.price_color_paise }) : null)
+  const open = job.status !== 'rejected' && job.status !== 'expired'
+
+  async function reportPaid() {
+    setClaiming(true)
+    setClaimError(null)
+    try {
+      const s = await claimPayment(jobId, token)
+      if (s) setJob(j => (j ? { ...j, payment_status: s } : j))
+    } catch (e) {
+      setClaimError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setClaiming(false)
+    }
+  }
   let payLink: string | null = null
   if (job.upi_vpa && price !== null && price > 0) {
     try {
@@ -77,7 +97,9 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
           {job.page_count !== null && (
             <>
               <dt>{t('pages')}</dt>
-              <dd>{job.page_count}</dd>
+              <dd>
+                {job.page_ranges ? `${job.page_ranges} (${job.selected_pages} ${t('ofPages')} ${job.page_count})` : job.page_count}
+              </dd>
             </>
           )}
           <dt>{t('copies')}</dt>
@@ -91,20 +113,39 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
               <dt>{t('amount')}</dt>
               <dd>
                 <strong>{formatMoney(price)}</strong>
+                <div className="muted small">{t('estimateNote')}</div>
               </dd>
             </>
           )}
         </dl>
       </div>
 
-      {payLink && job.status !== 'rejected' && job.status !== 'expired' && (
+      {open && price !== null && (
+        <div className={`card payment-card pay-${job.payment_status}`} aria-live="polite">
+          <div className="row">
+            <strong className="grow">{t('paymentTitle')}</strong>
+            <span className={`pill ${job.payment_status === 'paid' ? 'ok' : job.payment_status === 'unverified' ? 'warn' : 'info'}`}>
+              {t(`payment_${job.payment_status}` as TKey)}
+            </span>
+          </div>
+          {job.payment_status === 'unpaid' && !payLink && <p className="muted small">{t('payAtCounter')}</p>}
+          {claimError && <p className="small error-text">{claimError}</p>}
+        </div>
+      )}
+
+      {payLink && open && job.payment_status === 'unpaid' && (
         <div className="stack-sm">
+          {/* Opening the UPI app is NOT a payment: the status changes only when the
+              customer reports it (unverified) and the shop confirms it (paid). */}
           <a className="primary big pay-button" href={payLink}>
             {t('payUpi')} {formatMoney(price!)}
           </a>
           <p className="muted small center">
             {t('payDirect')} {job.upi_name}. {t('payShow')}
           </p>
+          <button type="button" className="secondary big" onClick={() => void reportPaid()} disabled={claiming}>
+            {t('iPaid')}
+          </button>
         </div>
       )}
 

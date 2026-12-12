@@ -737,3 +737,243 @@ ul.tags {
   outline: 3px solid rgb(37 99 235 / 0.5);
   outline-offset: 2px;
 }
+/* ==========================================================================
+   Phase 5: payments, reports, pricing, poster, preview
+   ========================================================================== */
+.bad {
+  color: var(--error);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  color: inherit;
+}
+
+.segmented button.active {
+  background: var(--info-bg);
+  color: var(--info);
+  font-weight: 600;
+}
+
+.payment-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px dashed var(--border);
+}
+
+.payment-bar.pay-paid {
+  border-style: solid;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.payment-bar.pay-unverified {
+  border-style: solid;
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
+.pay-form,
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.pay-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stat.est {
+  border-style: dashed;
+}
+
+.stat.ok .stat-value {
+  color: var(--ok);
+}
+
+.stat.warn .stat-value {
+  color: #92400e;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td {
+  text-align: right;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-table th[scope='row'],
+.report-table thead th:first-child {
+  text-align: left;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(15 23 42 / 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: 24px;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px;
+  width: min(900px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.thumb {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.thumb img {
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  background: #fff;
+}
+
+.poster-preview {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  text-align: center;
+  background: #fff;
+}
+
+.poster-band {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: 10px;
+}
+
+.poster-logo {
+  max-height: 36px;
+  max-width: 60%;
+}
+
+.poster-name {
+  font-weight: 700;
+}
+
+.poster-note,
+.poster-prices,
+.poster-upi {
+  font-size: 0.78rem;
+  padding: 0 10px;
+}
+
+.poster-prices {
+  font-weight: 600;
+}
+
+.poster-upi {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.swatches {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.swatch.active {
+  box-shadow: 0 0 0 3px var(--info);
+}
+
+.small-select {
+  padding: 5px 8px;
+  font-size: 0.85rem;
+}

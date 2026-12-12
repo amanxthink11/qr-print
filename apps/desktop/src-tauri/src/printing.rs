@@ -75,6 +75,55 @@ pub struct PrintRequest {
     /// checked it). Older desktop builds never send this field.
     #[serde(default)]
     pub force: bool,
+    /// Page selection such as "1-3,5" (1-based, inclusive). None = all pages.
+    /// Older desktop builds never send this field.
+    #[serde(default)]
+    pub pages: Option<String>,
+}
+
+/// Validates and normalises a page selection ("1-3, 5" -> "1-3,5").
+/// Ranges must be ascending; open-ended ranges are not accepted here (the
+/// app resolves them against the page count first).
+pub fn normalize_page_ranges(spec: &str) -> Result<String, String> {
+    let spec = spec.trim();
+    if spec.is_empty() || spec.len() > 100 {
+        return Err("invalid page range".into());
+    }
+    let mut ranges: Vec<(u32, u32)> = Vec::new();
+    for part in spec.split(',') {
+        let part = part.trim();
+        let (a, b) = match part.split_once('-') {
+            Some((a, b)) => (a.trim(), b.trim()),
+            None => (part, part),
+        };
+        let parse = |s: &str| -> Result<u32, String> {
+            if s.is_empty() || s.len() > 5 || !s.bytes().all(|c| c.is_ascii_digit()) {
+                return Err("invalid page range".into());
+            }
+            s.parse::<u32>().map_err(|_| "invalid page range".to_string())
+        };
+        let (a, b) = (parse(a)?, parse(b)?);
+        if a == 0 || b < a || b > 10_000 {
+            return Err("invalid page range".into());
+        }
+        ranges.push((a, b));
+        if ranges.len() > 50 {
+            return Err("too many page ranges".into());
+        }
+    }
+    ranges.sort_unstable();
+    let mut merged: Vec<(u32, u32)> = Vec::new();
+    for (a, b) in ranges {
+        match merged.last_mut() {
+            Some(last) if a <= last.1 + 1 => last.1 = last.1.max(b),
+            _ => merged.push((a, b)),
+        }
+    }
+    Ok(merged
+        .iter()
+        .map(|(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") })
+        .collect::<Vec<_>>()
+        .join(","))
 }
 
 impl PrintRequest {
@@ -91,11 +140,19 @@ impl PrintRequest {
         if self.printer.len() > 256 || self.printer.chars().any(char::is_control) {
             return Err("invalid printer name".into());
         }
+        if let Some(p) = &self.pages {
+            normalize_page_ranges(p)?;
+        }
         Ok(())
     }
 
     fn landscape(&self) -> bool {
         self.orientation == "landscape"
+    }
+
+    /// Normalised page selection, if any (validate() has already checked it).
+    fn page_ranges(&self) -> Option<String> {
+        self.pages.as_deref().and_then(|p| normalize_page_ranges(p).ok())
     }
 
     /// A job title safe to hand to the spooler.
@@ -149,15 +206,16 @@ pub fn sumatra_args(req: &PrintRequest, file: &Path) -> Vec<String> {
         (true, false) => "duplexlong",
         (true, true) => "duplexshort",
     };
-    let settings = [
+    let mut settings: Vec<String> = req.page_ranges().into_iter().collect();
+    settings.extend([
         format!("{}x", req.copies),
         if req.color { "color" } else { "monochrome" }.to_string(),
         sides.to_string(),
         format!("paper={paper}"),
         req.orientation.clone(),
         "fit".to_string(),
-    ]
-    .join(",");
+    ]);
+    let settings = settings.join(",");
 
     let mut args = Vec::new();
     if req.printer.trim().is_empty() {
@@ -206,6 +264,10 @@ pub fn lp_args(req: &PrintRequest, file: &Path) -> Vec<String> {
     if req.landscape() {
         args.push("-o".to_string());
         args.push("landscape".to_string());
+    }
+    if let Some(r) = req.page_ranges() {
+        args.push("-P".to_string());
+        args.push(r);
     }
     args.push("--".to_string());
     args.push(file.to_string_lossy().into_owned());
@@ -615,6 +677,7 @@ pub fn diagnostics(requested: &str) -> Result<PrinterDiagnostics, String> {
             paper: "A4".into(),
             orientation: "portrait".into(),
             job_name: String::new(),
+            pages: None,
             force: false,
         },
     };
@@ -833,7 +896,39 @@ mod tests {
             orientation: "portrait".into(),
             job_name: "Ravi - notes.pdf".into(),
             force: false,
+            pages: None,
         }
+    }
+
+    #[test]
+    fn page_ranges_are_validated_and_normalised() {
+        assert_eq!(normalize_page_ranges("1-3, 5").unwrap(), "1-3,5");
+        assert_eq!(normalize_page_ranges("5,1-3,2-4,6").unwrap(), "1-6");
+        assert_eq!(normalize_page_ranges(" 7 ").unwrap(), "7");
+        for bad in ["", "0", "3-1", "1-", "-2", "a", "1;2", "1-3,x", "99999", "1--2", &"1,".repeat(60)] {
+            assert!(normalize_page_ranges(bad).is_err(), "{bad:?} should be rejected");
+        }
+    }
+
+    #[test]
+    fn page_ranges_reach_sumatra_and_cups() {
+        let mut r = req();
+        r.pages = Some("5, 1-3".into());
+        assert!(r.validate().is_ok());
+        assert_eq!(sumatra_args(&r, Path::new("a.pdf"))[3], "1-3,5,2x,monochrome,duplexlong,paper=A4,portrait,fit");
+        let lp = lp_args(&r, Path::new("/tmp/a.pdf")).join(" ");
+        assert!(lp.contains("-P 1-3,5 -- /tmp/a.pdf"));
+        r.pages = Some("2-x".into());
+        assert!(r.validate().is_err());
+    }
+
+    #[test]
+    fn requests_without_pages_still_parse() {
+        let r: PrintRequest = serde_json::from_str(
+            r#"{"printer":"","copies":1,"color":false,"duplex":false,"paper":"A4","orientation":"portrait","jobName":"x"}"#,
+        )
+        .unwrap();
+        assert!(r.pages.is_none());
     }
 
     #[test]

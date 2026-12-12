@@ -34,6 +34,8 @@ export interface PrintRequest {
   jobName: string
   /** Print even if the printer reports a problem (owner checked it). */
   force?: boolean
+  /** Closed page ranges such as "1-3,5" (validated again in Rust); omitted = all. */
+  pages?: string
 }
 
 export const isTauri = () => '__TAURI_INTERNALS__' in window

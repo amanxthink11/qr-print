@@ -6,8 +6,10 @@ import {
   MAX_COPIES,
   MAX_PAGES,
   MAX_UPLOAD_BYTES,
+  estimateCharge,
   PAPER_SIZES,
-  priceFor,
+  pricingFromShop,
+  resolvePageRanges,
   type PaperSize,
   type PrintOptions,
 } from '@rules'
@@ -28,6 +30,8 @@ export default function ShopUpload({ shopId, t }: { shopId: string; t: T }) {
   const [built, setBuilt] = useState<BuiltPdf | null>(null)
   const [building, setBuilding] = useState(false)
   const [options, setOptions] = useState<PrintOptions>({ ...DEFAULT_OPTIONS })
+  const [rangeMode, setRangeMode] = useState<'all' | 'some'>('all')
+  const [rangeText, setRangeText] = useState('')
   const [step, setStep] = useState<Step | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -93,11 +97,22 @@ export default function ShopUpload({ shopId, t }: { shopId: string; t: T }) {
       setError(cleaned.error)
       return
     }
+    if (selection && !selection.ok) {
+      setError(selection.error)
+      return
+    }
     setError(null)
     saveName(cleaned.value)
     try {
       const job = await submitPrintJob(
-        { shopId, customerName: cleaned.value, fileName: built.fileName, pdf: built.bytes, options },
+        {
+          shopId,
+          customerName: cleaned.value,
+          fileName: built.fileName,
+          pdf: built.bytes,
+          options,
+          pageRanges: selection?.ok ? selection.value.ranges : null,
+        },
         setStep,
       )
       rememberJob({ jobId: job.jobId, token: job.statusToken, fileName: built.fileName, shopName: shop.name, createdAt: Date.now() })
@@ -112,9 +127,13 @@ export default function ShopUpload({ shopId, t }: { shopId: string; t: T }) {
   if (shop === undefined) return <p className="muted">{t('loadingShop')}</p>
   if (shop === null) return <div className="notice error">{t('shopNotFound')}</div>
 
-  const price = built
-    ? priceFor(built.pageCount, options, { bw: shop.price_bw_paise, color: shop.price_color_paise })
+  const selection = built
+    ? resolvePageRanges(rangeMode === 'some' ? rangeText : null, built.pageCount)
     : null
+  const price =
+    built && selection?.ok
+      ? (estimateCharge({ ...options, pages: selection.value.count }, pricingFromShop(shop))?.total ?? null)
+      : null
   const busy = step !== null
   const set = <K extends keyof PrintOptions>(k: K, v: PrintOptions[K]) => setOptions(o => ({ ...o, [k]: v }))
 
@@ -231,16 +250,51 @@ export default function ShopUpload({ shopId, t }: { shopId: string; t: T }) {
             </label>
           </div>
 
+          {built && built.pageCount > 1 && (
+            <div className="card options">
+              <Segmented
+                label={t('pagesToPrint')}
+                value={rangeMode}
+                onChange={v => setRangeMode(v as 'all' | 'some')}
+                choices={[['all', t('allPages')], ['some', t('someP')]]}
+                disabled={busy}
+              />
+              {rangeMode === 'some' && (
+                <label className="field">
+                  <span className="sr-only">{t('pagesToPrint')}</span>
+                  <input
+                    value={rangeText}
+                    onChange={e => setRangeText(e.target.value)}
+                    placeholder={t('rangeHint')}
+                    inputMode="numeric"
+                    maxLength={100}
+                    disabled={busy}
+                    aria-invalid={selection ? !selection.ok : undefined}
+                    aria-describedby="range-help"
+                  />
+                  <span id="range-help" className={`small ${selection && !selection.ok ? 'error-text' : 'muted'}`}>
+                    {selection && !selection.ok
+                      ? selection.error
+                      : selection?.ok
+                        ? `${t('printingPages')} ${selection.value.count} ${t('ofPages')} ${built.pageCount}`
+                        : t('rangeHint')}
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
           {price !== null && (
             <div className="price-row">
               <span>{t('estimate')}</span>
               <strong>{formatMoney(price)}</strong>
             </div>
           )}
+          {price !== null && <p className="muted small">{t('estimateNote')}</p>}
 
           {error && <div className="notice error">{error}</div>}
 
-          <button type="submit" className="primary big" disabled={!built || building || busy || !name.trim()}>
+          <button type="submit" className="primary big" disabled={!built || building || busy || !name.trim() || (selection !== null && !selection.ok)}>
             {step === 'create' ? t('stepCreate') : step === 'upload' ? t('stepUpload') : step === 'verify' ? t('stepVerify') : t('send')}
           </button>
           <p className="muted small center">{t('privacy')}</p>

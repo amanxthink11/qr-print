@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { formatMoney, PRO_PRICE_PAISE } from '@rules'
+import { formatMoney, PLAN_LIMITS, PRO_PRICE_PAISE } from '@rules'
 import { isTauri } from '../lib/printing'
-import { supabase, type ShopBilling } from '../lib/supabase'
+import { usageView } from '../lib/reports'
+import type { ShopBilling } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 
 async function functionError(error: unknown): Promise<string> {
   const ctx = (error as { context?: Response }).context
@@ -10,24 +12,10 @@ async function functionError(error: unknown): Promise<string> {
   return payload?.error ?? 'Could not reach the payment service. Please try again.'
 }
 
-export default function PlanCard() {
-  const [billing, setBilling] = useState<ShopBilling | null>(null)
+export default function PlanCard({ billing, reload }: { billing: ShopBilling | null; reload: () => Promise<ShopBilling | null> }) {
   const [busy, setBusy] = useState<'monthly' | 'yearly' | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [waitingForPayment, setWaitingForPayment] = useState(false)
-
-  const load = useCallback(async () => {
-    const { data } = await supabase.rpc('my_shop_billing')
-    const row = (data as ShopBilling[] | null)?.[0] ?? null
-    setBilling(row)
-    return row
-  }, [])
-
-  useEffect(() => {
-    void load()
-    const timer = setInterval(() => void load(), 5 * 60_000)
-    return () => clearInterval(timer)
-  }, [load])
 
   // After opening checkout, check every 10 s for up to 10 minutes.
   useEffect(() => {
@@ -35,14 +23,14 @@ export default function PlanCard() {
     let tries = 0
     const timer = setInterval(async () => {
       tries++
-      const row = await load()
+      const row = await reload()
       if (row?.plan === 'pro' || tries > 60) {
         setWaitingForPayment(false)
         if (row?.plan === 'pro') setMessage('Welcome to Pro! Thank you for your support.')
       }
     }, 10_000)
     return () => clearInterval(timer)
-  }, [waitingForPayment, load])
+  }, [waitingForPayment, reload])
 
   async function upgrade(interval: 'monthly' | 'yearly') {
     setBusy(interval)
@@ -64,31 +52,56 @@ export default function PlanCard() {
   }
 
   if (!billing) return null
-  const pct = Math.min(100, Math.round((billing.jobs_this_month / billing.monthly_limit) * 100))
+  const u = usageView(billing, new Date())
   const isPro = billing.plan === 'pro'
+  const resets = new Date(`${u.resetsOn}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
   return (
-    <section className="panel stack-sm">
+    <section className="panel stack-sm" aria-labelledby="plan-title">
       <div className="row">
-        <h2 className="grow" style={{ margin: 0 }}>Plan</h2>
+        <h2 id="plan-title" className="grow" style={{ margin: 0 }}>
+          Plan
+        </h2>
         <span className={`pill ${isPro ? 'ok' : 'info'}`}>{isPro ? 'Pro' : 'Free'}</span>
       </div>
 
       <div className="small">
-        {billing.jobs_this_month} / {billing.monthly_limit.toLocaleString('en-IN')} jobs this month
+        <strong>{billing.jobs_this_month.toLocaleString('en-IN')}</strong> of {billing.monthly_limit.toLocaleString('en-IN')} jobs used this
+        month
       </div>
-      <div className="meter" aria-hidden="true">
-        <div className={`meter-fill ${pct >= 90 ? 'warn' : ''}`} style={{ width: `${pct}%` }} />
+      <div
+        className="meter"
+        role="meter"
+        aria-label="Jobs used this month"
+        aria-valuemin={0}
+        aria-valuemax={billing.monthly_limit}
+        aria-valuenow={billing.jobs_this_month}
+      >
+        <div className={`meter-fill ${u.level === 'ok' ? '' : 'warn'}`} style={{ width: `${u.pct}%` }} />
       </div>
+      <p className="muted small">
+        {u.left.toLocaleString('en-IN')} left · resets on {resets} ({u.daysToReset} {u.daysToReset === 1 ? 'day' : 'days'})
+      </p>
+      {u.level === 'full' && (
+        <p className="notice error small">
+          Monthly limit reached: customers cannot upload until {resets}
+          {isPro ? '.' : '. Upgrade to Pro for 10,000 jobs a month.'}
+        </p>
+      )}
+      {u.level === 'warn' && <p className="notice warn small">You have used {u.pct}% of this month&apos;s jobs.</p>}
 
       {isPro ? (
         billing.plan_expires_at && (
-          <p className="muted small">Paid until {new Date(billing.plan_expires_at).toLocaleDateString('en-IN')}</p>
+          <p className={`small ${u.expiryDays !== null && u.expiryDays <= 3 ? 'bad' : 'muted'}`}>
+            Paid until {new Date(billing.plan_expires_at).toLocaleDateString('en-IN')}
+            {u.expiryDays !== null && u.expiryDays <= 7 ? ` (${u.expiryDays} days left; renews automatically unless cancelled)` : ''}
+          </p>
         )
       ) : (
         <>
           <p className="muted small">
-            Pro: 10,000 jobs a month, and customers can pay you directly over UPI, with no commission.
+            Free: {PLAN_LIMITS.free} jobs a month. Pro: {PLAN_LIMITS.pro.toLocaleString('en-IN')} jobs a month, and customers can pay you
+            directly over UPI, with no commission.
           </p>
           <div className="row wrap">
             <button className="primary" disabled={busy !== null} onClick={() => void upgrade('monthly')}>
