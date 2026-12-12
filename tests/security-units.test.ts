@@ -206,7 +206,7 @@ describe('UPI deep links are not payment verification', () => {
     const src = readFileSync(join(root, 'apps', 'web', 'src', 'pages', 'JobStatus.tsx'), 'utf8')
     // Job status and payment status are separate things on the page.
     expect(src).toMatch(/status_\$\{job\.status\}/)
-    expect(src).toMatch(/payment_\$\{job\.payment_status\}/)
+    expect(src).toMatch(/payment_\$\{pay\.state\}/)
     // The pay link is a plain link: no click handler records anything.
     const anchor = /<a[^>]*href=\{payLink\}[^>]*>/.exec(src)?.[0] ?? ''
     expect(anchor).not.toBe('')
@@ -236,5 +236,31 @@ describe('no service-role secrets in client code', () => {
     })
     expect(r.status, r.stderr).toBe(1) // 1 = no match
     expect(r.stdout.trim()).toBe('')
+  })
+})
+
+describe('Phase 6: deploy-order safety and release config', () => {
+  it('portal: a database without payment states behaves like v0.2.0 (pay link, no broken label)', async () => {
+    const { paymentUi } = await import('../apps/web/src/lib/payment.ts')
+    expect(paymentUi({ status: 'printed' }, true, true)).toEqual({ showStatus: false, state: null, showPayLink: true, showClaim: false })
+    expect(paymentUi({ status: 'printed', payment_status: 'unpaid' }, true, true)).toMatchObject({ showStatus: true, showPayLink: true, showClaim: true })
+    expect(paymentUi({ status: 'printed', payment_status: 'unverified' }, true, true)).toMatchObject({ showStatus: true, showPayLink: false, showClaim: false })
+    expect(paymentUi({ status: 'printed', payment_status: 'paid' }, true, true)).toMatchObject({ showPayLink: false })
+    expect(paymentUi({ status: 'rejected', payment_status: 'unpaid' }, true, true)).toMatchObject({ showStatus: false, showPayLink: false })
+    expect(paymentUi({ status: 'printed', payment_status: 'weird' }, true, true).showStatus).toBe(false)
+  })
+
+  it('desktop release CSP has no local-development endpoints (only devCsp does)', () => {
+    const conf = JSON.parse(readFileSync(join(root, 'apps', 'desktop', 'src-tauri', 'tauri.conf.json'), 'utf8'))
+    expect(conf.app.security.csp['connect-src']).not.toMatch(/localhost:|127\.0\.0\.1/)
+    expect(conf.app.security.devCsp['connect-src']).toMatch(/localhost:54321/)
+    expect(conf.identifier).toBe('org.qrprint.desk') // never change: shops would lose settings and sign-in
+  })
+
+  it('the SumatraPDF notice names the exact bundled version and its source tag', () => {
+    const notice = readFileSync(join(root, 'apps', 'desktop', 'src-tauri', 'resources', 'sumatra', 'LICENSE-SumatraPDF.txt'), 'utf8')
+    expect(notice).toMatch(/Version:\s+3\.6\.1/)
+    expect(notice).toMatch(/tree\/3\.6\.1rel/)
+    expect(notice).toMatch(/GNU Affero General Public License/)
   })
 })

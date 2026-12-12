@@ -16,6 +16,8 @@ export default function PaymentBar({ job, onSet }: { job: Job; onSet: (p: Paymen
   const [amount, setAmount] = useState(job.estimated_paise !== null ? String(job.estimated_paise / 100) : '')
   const [error, setError] = useState<string | null>(null)
 
+  // Database without payment states yet (deploy order): show nothing rather than broken buttons.
+  if (job.payment_status === undefined || job.payment_status === null) return null
   if (job.status === 'uploading') return null
   if ((job.status === 'rejected' || job.status === 'expired') && job.payment_status === 'unpaid') return null
 

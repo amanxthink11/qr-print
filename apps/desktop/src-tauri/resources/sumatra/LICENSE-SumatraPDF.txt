@@ -9,7 +9,8 @@ SumatraPDF
   Copyright 2006-2025 Krzysztof Kowalczyk and all SumatraPDF authors
   Licensed under the GNU General Public License, version 3 (GPLv3).
   Website:      https://www.sumatrapdfreader.org/
-  Source code:  https://github.com/sumatrapdfreader/sumatrapdf
+  Version:      3.6.1 (unmodified official build)
+  Source code:  https://github.com/sumatrapdfreader/sumatrapdf/tree/3.6.1rel
   Licence text: https://www.gnu.org/licenses/gpl-3.0.html
 
 SumatraPDF includes MuPDF (libmupdf.dll), Copyright Artifex Software, Inc.,

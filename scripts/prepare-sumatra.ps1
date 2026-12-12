@@ -31,3 +31,11 @@ foreach ($f in 'SumatraPDF.exe', 'libmupdf.dll') {
 }
 $v = (Get-Item (Join-Path $dest 'SumatraPDF.exe')).VersionInfo.ProductVersion
 Write-Host "SumatraPDF $v copied to $dest"
+# The licence notice names the exact version and its source tag (GPL: the
+# corresponding source must match what we ship). Stop if they drift apart.
+$pinned = '3.6.1'
+if (-not $v.StartsWith($pinned)) {
+    throw "Bundled SumatraPDF is $v but LICENSE-SumatraPDF.txt names $pinned. Update the notice (version + source tag) before releasing."
+}
+$hash = (Get-FileHash (Join-Path $dest 'SumatraPDF.exe') -Algorithm SHA256).Hash
+Write-Host "SHA-256 SumatraPDF.exe: $hash (record it in the release notes)"

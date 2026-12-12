@@ -16,18 +16,31 @@ export const user = (userId: string): Actor => ({ role: 'authenticated', userId 
 export class TestDb {
   private constructor(readonly pg: PGlite) {}
 
-  static async create(): Promise<TestDb> {
+  /** `until`: apply only migrations whose version is <= this (e.g. the production state). */
+  static async create(opts: { until?: string } = {}): Promise<TestDb> {
     const pg = await PGlite.create()
     await pg.exec(readFileSync(join(root, 'tests', 'db', 'supabaseStub.sql'), 'utf8'))
+    const db = new TestDb(pg)
+    await db.migrate({ to: opts.until })
+    return db
+  }
+
+  /** Applies migrations with from < version <= to (by file-name version). */
+  async migrate(range: { from?: string; to?: string } = {}): Promise<string[]> {
     const dir = join(root, 'supabase', 'migrations')
+    const applied: string[] = []
     for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
+      const version = f.slice(0, 14)
+      if (range.from && version <= range.from) continue
+      if (range.to && version > range.to) continue
       try {
-        await pg.exec(readFileSync(join(dir, f), 'utf8'))
+        await this.pg.exec(readFileSync(join(dir, f), 'utf8'))
+        applied.push(version)
       } catch (e) {
         throw new Error(`migration ${f} failed: ${(e as Error).message}`)
       }
     }
-    return new TestDb(pg)
+    return applied
   }
 
   /** Runs one statement as `actor`. Throws on database errors. */

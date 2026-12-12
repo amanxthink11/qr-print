@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatMoney, priceFor, TERMINAL_STATUSES, upiPayLink } from '@rules'
 import { navigate } from '../lib/router'
 import { claimPayment, getJobStatus, type PublicJob } from '../lib/api'
+import { paymentUi } from '../lib/payment'
 import type { T, TKey } from '../lib/i18n'
 
 export default function JobStatusPage({ jobId, token, t }: { jobId: string; token: string; t: T }) {
@@ -21,7 +22,9 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
         const j = await getJobStatus(jobId, token)
         if (!alive) return
         setJob(j)
-        if (!j || (TERMINAL_STATUSES.includes(j.status) && (j.payment_status === 'paid' || j.status !== 'printed'))) return
+        // Stop when finished; a printed-but-unpaid job keeps polling slowly for the
+        // shop's confirmation (not on a database without payment states).
+        if (!j || (TERMINAL_STATUSES.includes(j.status) && (j.payment_status !== 'unpaid' && j.payment_status !== 'unverified' || j.status !== 'printed'))) return
         // Printed but not paid: keep checking slowly for the shop's payment confirmation.
         if (alive) timer = setTimeout(poll, TERMINAL_STATUSES.includes(j.status) ? 15000 : 4000)
         return
@@ -49,7 +52,6 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
   const price =
     job.estimated_paise ??
     (pagesPrinted !== null ? priceFor(pagesPrinted, job, { bw: job.price_bw_paise, color: job.price_color_paise }) : null)
-  const open = job.status !== 'rejected' && job.status !== 'expired'
 
   async function reportPaid() {
     setClaiming(true)
@@ -76,6 +78,8 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
       payLink = null
     }
   }
+
+  const pay = paymentUi(job, price !== null, payLink !== null)
 
   const tone =
     job.status === 'printed' ? 'ok' : job.status === 'rejected' || job.status === 'expired' ? 'error' : 'info'
@@ -120,20 +124,20 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
         </dl>
       </div>
 
-      {open && price !== null && (
-        <div className={`card payment-card pay-${job.payment_status}`} aria-live="polite">
+      {pay.showStatus && (
+        <div className={`card payment-card pay-${pay.state}`} aria-live="polite">
           <div className="row">
             <strong className="grow">{t('paymentTitle')}</strong>
-            <span className={`pill ${job.payment_status === 'paid' ? 'ok' : job.payment_status === 'unverified' ? 'warn' : 'info'}`}>
-              {t(`payment_${job.payment_status}` as TKey)}
+            <span className={`pill ${pay.state === 'paid' ? 'ok' : pay.state === 'unverified' ? 'warn' : 'info'}`}>
+              {t(`payment_${pay.state}` as TKey)}
             </span>
           </div>
-          {job.payment_status === 'unpaid' && !payLink && <p className="muted small">{t('payAtCounter')}</p>}
+          {pay.state === 'unpaid' && !payLink && <p className="muted small">{t('payAtCounter')}</p>}
           {claimError && <p className="small error-text">{claimError}</p>}
         </div>
       )}
 
-      {payLink && open && job.payment_status === 'unpaid' && (
+      {payLink && pay.showPayLink && (
         <div className="stack-sm">
           {/* Opening the UPI app is NOT a payment: the status changes only when the
               customer reports it (unverified) and the shop confirms it (paid). */}
@@ -143,9 +147,11 @@ export default function JobStatusPage({ jobId, token, t }: { jobId: string; toke
           <p className="muted small center">
             {t('payDirect')} {job.upi_name}. {t('payShow')}
           </p>
-          <button type="button" className="secondary big" onClick={() => void reportPaid()} disabled={claiming}>
-            {t('iPaid')}
-          </button>
+          {pay.showClaim && (
+            <button type="button" className="secondary big" onClick={() => void reportPaid()} disabled={claiming}>
+              {t('iPaid')}
+            </button>
+          )}
         </div>
       )}
 
